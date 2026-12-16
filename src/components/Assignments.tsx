@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { moveTo, showScore, storeScore, type View } from '../lib/course-edit'
-import { categoryAverage, courseStats, formatPercent } from '../lib/gpa'
+import { categoryAverage, courseStats } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Assessment, Course } from '../lib/types'
 import CourseGauge from './CourseGauge'
@@ -23,8 +23,8 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 )
 
 /** Edited in place: Enter or leaving the field saves, Escape restores. `onSave` returns an error message, or ''. */
-function Cell({ value, label, onSave, numeric, placeholder, autoFocus }: {
-  value: string; label: string; onSave: (text: string) => string; numeric?: boolean; placeholder?: string; autoFocus?: boolean
+function Cell({ value, label, onSave, numeric, placeholder, autoFocus, size }: {
+  value: string; label: string; onSave: (text: string) => string; numeric?: boolean; placeholder?: string; autoFocus?: boolean; size?: number
 }) {
   const [text, setText] = useState(value)
   const [error, setError] = useState('')
@@ -37,7 +37,7 @@ function Cell({ value, label, onSave, numeric, placeholder, autoFocus }: {
     <>
       <input
         className={numeric ? 'cell num' : 'cell'} value={text} inputMode={numeric ? 'decimal' : undefined} placeholder={placeholder ?? '—'}
-        aria-label={label} aria-invalid={Boolean(error) || undefined} autoFocus={autoFocus}
+        aria-label={label} aria-invalid={Boolean(error) || undefined} autoFocus={autoFocus} size={size}
         onChange={(e) => { setText(e.target.value); setError('') }} onFocus={() => setError('')} onBlur={commit} onKeyDown={onKey}
       />
       {error && <span className="field-error" role="alert">{error}</span>}
@@ -52,15 +52,14 @@ const parseUpTo = (text: string, max: number): number | null | undefined => {
   return n >= 0 && n <= max ? n : undefined
 }
 
-/** How many of a category's grades are in. Opens the category. */
-function DoneBar({ item, onClick }: { item: Assessment; onClick: () => void }) {
+/** "(2/5)" beside a category's name: how many of its grades are in. Opens the category. */
+function DoneCount({ item, onClick }: { item: Assessment; onClick: () => void }) {
   const total = item.items!.length
   const done = item.items!.filter((n) => n !== null).length
   return (
-    <button className="done-bar" onClick={onClick}
+    <button className="done-count" onClick={onClick}
       aria-label={`${item.name || 'Category'}: ${done} of ${total} graded${item.drop ? `, lowest ${item.drop} dropped` : ''}. Edit grades`}>
-      <span className="done-track"><span style={{ width: `${(done / total) * 100}%` }} /></span>
-      <span>{done}/{total} done</span>
+      ({done}/{total})
     </button>
   )
 }
@@ -137,17 +136,20 @@ export default function Assignments({ course }: { course: Course }) {
     const name = a.name || 'this item'
     if (a.items) {
       const average = categoryAverage(a.items, a.drop)
-      const value = average === null ? null : view === 'pts' ? Math.round(average * a.weight) / 100 : average
+      const value = average
       return (
-        <button className="row-link num" onClick={() => setCategory({ item: a })} aria-label={`Edit grades for ${name}`}>
-          {value === null ? 'Add' : view === 'pts' ? value : formatPercent(value)}
+        <button className="category-average num" onClick={() => setCategory({ item: a })}
+          aria-label={`${value === null ? 'No grades yet' : `Average ${value} percent`} for ${name}. Edit grades`}>
+          {value !== null && <><span>Av:</span><strong>{Math.round(value * 10) / 10}</strong></>}
+          <span>%</span>
         </button>
       )
     }
     const value = showScore(a.score, a.weight, pts, view)
     const max = view === 'pct' ? 200 : a.weight > 0 ? a.weight * 2 : 100000
     return (
-      <Cell key={`${value}:${view}:${Boolean(trial)}`} numeric placeholder={view === 'pts' ? 'pts' : '%'} value={value === null ? '' : String(value)}
+      <span className="grade-value">
+      <Cell key={`${value}:${view}:${Boolean(trial)}`} numeric placeholder="" size={Math.max(1, value === null ? 1 : String(value).length)} value={value === null ? '' : String(value)}
         label={`Grade for ${name}, ${view === 'pts' ? 'points' : 'percent'}`}
         onSave={(text) => {
           const n = parseUpTo(text, max)
@@ -155,6 +157,8 @@ export default function Assignments({ course }: { course: Course }) {
           patch(a, { score: storeScore(n, a.weight, pts, view) })
           return ''
         }} />
+      <span>{view === 'pts' ? `/ ${a.weight}` : '%'}</span>
+      </span>
     )
   }
 
@@ -188,7 +192,7 @@ export default function Assignments({ course }: { course: Course }) {
           {list.length ? <>
             <table className="grades-list">
               <caption className="sr-only">Graded items. Drag a handle, or focus it and use the arrow keys, to reorder.</caption>
-              <thead><tr><th scope="col">Name</th><th scope="col">{pts ? 'Points' : 'Weight'}</th><th scope="col">Grade</th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">{view === 'pts' ? 'Points' : 'Weight'}</th><th scope="col">Grade</th></tr></thead>
               <tbody>
                 {list.map((a) => (
                   <tr key={a.id} data-row={a.id}>
@@ -196,9 +200,12 @@ export default function Assignments({ course }: { course: Course }) {
                       <button className="icon-btn handle tip" data-tip={`Reorder ${a.name || 'item'} (↑ ↓)`} aria-label={`Reorder ${a.name || 'item'}`} onPointerDown={drag(a.id)} onKeyDown={nudge(a)}>
                         <Icon name="grip" />
                       </button>
-                      <Cell key={`${a.name}:${Boolean(trial)}`} value={a.name} label="Item name" placeholder="Assignment name" autoFocus={a.id === fresh}
-                        onSave={(text) => { if (!text) return 'Enter a name'; patch(a, { name: text }); return '' }} />
-                      {a.items && <DoneBar item={a} onClick={() => setCategory({ item: a })} />}
+                      <div className={a.items ? 'name-line' : undefined}>
+                        <Cell key={`${a.name}:${Boolean(trial)}`} value={a.name} label="Item name" placeholder="Assignment name" autoFocus={a.id === fresh}
+                          size={a.items ? Math.max(3, a.name.length) : undefined}
+                          onSave={(text) => { if (!text) return 'Enter a name'; patch(a, { name: text }); return '' }} />
+                        {a.items && <DoneCount item={a} onClick={() => setCategory({ item: a })} />}
+                      </div>
                     </td>
                     <td>
                       <Cell key={`${a.weight}:${Boolean(trial)}`} numeric value={String(a.weight)} label={`${pts ? 'Points possible' : 'Weight'} for ${a.name || 'item'}`}

@@ -188,7 +188,6 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 .gauge-tick { height: 24px; border-top: 1px solid var(--line); text-align: right; padding-right: 8px; font-size: var(--meta); color: var(--muted); line-height: 1.4; }
 .gauge-mark { height: 0; border-top: 2px solid var(--accent-text); display: flex; justify-content: center; align-items: center; }
 .gauge-mark span { padding: 0 12px; border: 2px solid var(--accent-text); border-radius: 24px; background: var(--surface); color: var(--accent-text); font-size: 1.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.gauge figcaption { text-align: center; font-size: var(--secondary); color: var(--muted); }
 .stat-card { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; min-height: 160px; padding: 16px 0; color: var(--accent-text); text-align: center; }
 .stat-card.after { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); min-height: 200px; margin-top: 24px; }
 .stat-card > * { padding: 8px 4px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; }
@@ -196,8 +195,6 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 .stat-card > .range { border-left: 0; }
 .stat-card h3 { font-weight: 400; text-transform: uppercase; font-size: var(--secondary); }
 .stat-card .value { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.stat-wrap { display: flex; flex-direction: column; gap: 8px; }
-.stat-wrap .btn { align-self: flex-end; }
 .course-bar { position: sticky; bottom: 0; z-index: 1; display: flex; overflow-x: auto; background: var(--surface); border-top: 1px solid var(--line); }
 .course-bar a { flex: 0 1 200px; min-width: 112px; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); color: var(--accent-text); text-decoration: none; white-space: nowrap; }
 .course-bar a.fixed { flex: 0 0 auto; min-width: 72px; }
@@ -506,7 +503,6 @@ html { scrollbar-gutter: stable; }
 .home-gpa { flex: none; }
 .home-gpa .gauge { width: 112px; }
 .home-gpa .gauge-plot { height: 408px; }
-.home-gpa figcaption { display: none; }
 .add-card { flex: none; width: 112px; align-self: stretch; display: flex; flex-direction: column; align-items: center; padding: 0; border: 1px solid var(--control-line); border-radius: var(--radius-card); background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .add-card span:first-child { width: 100%; padding: 8px; border-bottom: 1px solid var(--control-line); }
 .add-card i { margin: auto; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--control-line); border-radius: 50%; font-style: normal; font-size: 1.75rem; }
@@ -653,7 +649,7 @@ html { scrollbar-gutter: stable; }
 
 /* Assignments box: three centred columns, row tools tucked into the edges */
 .assignments .grades-list { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.grades-list th:first-child { width: 53%; }
+.grades-list th:first-child { width: 50%; }
 .assignments .grades-list th { padding: 4px; text-align: center; font-size: var(--body); font-weight: 400; text-transform: none; letter-spacing: normal; color: var(--muted); border-bottom: 1px solid var(--line); }
 .grades-list th + th { border-left: 1px solid var(--line); }
 .assignments .grades-list td { position: relative; height: 48px; padding: 2px 4px; text-align: center; font-size: 1.125rem; border-bottom: 1px solid var(--line); }
@@ -677,7 +673,56 @@ html { scrollbar-gutter: stable; }
   .assignments .grades-list th, .assignments .grades-list td { font-size: var(--secondary); }
 }
 .assignments .grades-list td > .row-link { white-space: nowrap; padding-inline: 0; }
-.done-bar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--meta); white-space: nowrap; cursor: pointer; }
-.done-track { flex: 0 1 96px; height: 6px; overflow: hidden; border-radius: var(--pill); background: var(--line); }
-.done-track span { display: block; height: 100%; background: var(--accent-text); }
+.name-line { display: flex; align-items: center; justify-content: center; }
+.grades-list .name-line .cell { flex: 0 1 auto; width: auto; padding-inline: 2px; }
+.done-count { flex: none; min-width: 32px; min-height: 44px; padding: 0 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--meta); cursor: pointer; }
+.category-average { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; flex-wrap: wrap; align-content: center; max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; line-height: 1.4; cursor: pointer; }
+.assignments .grades-list td.grade:has(.category-average) { padding-inline: 0 32px; }
+.category-average strong { color: var(--accent-text); font-size: 1.25em; font-weight: 400; }
+@media (max-width: 479px) { .category-average { gap: 2px; font-size: var(--meta); } .category-average span:first-child:not(:only-child) { display: none; } }
 .cutoffs li.off .btn { white-space: nowrap; }
+/* Three cards side by side squeeze the table below this width */
+@media (max-width: 1199px) {
+  .course-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-layout > .assignments { grid-column: 1 / -1; }
+}
+@media (max-width: 479px) {
+  .course-layout { grid-template-columns: minmax(0, 1fr); }
+  .assignments .grades-list td.grade:has(.category-average) { padding-inline: 0 28px; }
+}
+/* "50 / 80" or "62.5 %": the box is only as wide as its number */
+.grade-value { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; max-width: 100%; }
+.grade-value > span:not(.field-error) { color: var(--muted); white-space: nowrap; }
+.grades-list .grade-value .cell { flex: 0 1 auto; width: auto; min-width: 2.5ch; field-sizing: content; }
+/* No boxes in the table: an underline marks the field being edited */
+.assignments .cell, .assignments .cell:hover, .assignments .cell:focus, .assignments .cell:focus-visible, .assignments .cell[aria-invalid='true'] { border-color: transparent; border-radius: 0; background: transparent; outline: 0; box-shadow: none; }
+.assignments .cell:focus { box-shadow: 0 2px 0 var(--accent); }
+.assignments .cell[aria-invalid='true'] { box-shadow: 0 2px 0 var(--danger); }
+/* The grade column has to fit "87.25 / 100", so its number is never squeezed */
+.grades-list th:first-child { width: 46%; }
+.assignments .grades-list td.grade { padding-inline: 0 32px; }
+.grade-value { flex-wrap: wrap; }
+.grades-list .grade-value .cell { flex: none; max-width: 100%; }
+@media (max-width: 479px) { .grades-list th:first-child { width: 42%; } .assignments .grades-list td.grade { padding-inline: 0 28px; } }
+@media (max-width: 479px) { .name-line { flex-wrap: wrap; } .grades-list .name-line .cell { max-width: 100%; } .done-count { min-height: 28px; padding: 0; } }
+/* Best and worst GPA: a small "i" at the end of the current line */
+.gauge-body { position: relative; }
+.gauge-info-layer { position: absolute; inset: 24px 0 16px; z-index: 2; pointer-events: none; }
+.gauge-info-layer .gauge-info { position: absolute; right: 2px; width: 20px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--accent-text); border-radius: var(--pill); background: var(--surface); color: var(--accent-text); font: italic 600 var(--meta)/1 Georgia, serif; pointer-events: auto; cursor: help; }
+.gauge-info::before { content: ''; position: absolute; inset: -10px; }
+.gauge-info:focus::after { content: attr(data-tip); position: absolute; right: 100%; top: 50%; transform: translateY(-50%); padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--text); }
+.gauge-info:hover::after, .gauge-info:focus::after { white-space: pre; text-align: left; font: 400 var(--meta)/1.4 system-ui, sans-serif; }
+/* Overall column: two white cards, as in the recording */
+.progress .stat-card { position: relative; border: 0; border-radius: var(--radius-small); box-shadow: var(--shadow); }
+.stat-card h3 { font-size: 1.25rem; line-height: 1.5; }
+.stat-card .value { font-size: 1.75rem; }
+.stat-card .edit-earlier { position: absolute; top: 4px; right: 4px; align-self: auto; padding: 0; border-left: 0; color: var(--muted); }
+.range-mark { color: var(--muted); line-height: 1.1; }
+@media (min-width: 768px) {
+  .stat-card.before { grid-template-columns: minmax(0, 1.5fr) minmax(0, .7fr) minmax(0, 2fr); padding: 0; }
+  .stat-card.after { grid-template-columns: minmax(0, 1.5fr) minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1fr); padding: 24px 0; }
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+  .stat-card h3 { font-size: var(--body); }
+  .stat-card .value { font-size: 1.375rem; }
+}

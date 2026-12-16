@@ -25,9 +25,8 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   )
   const initial = {
     ...splitCode(course?.code ?? ''), credits: String(course?.credits ?? 3),
-    basis: basis as string, totalPoints: String(startTotal), rowsTotal: startTotal, scheme: startRows,
+    totalPoints: String(startTotal), rowsTotal: startTotal, scheme: startRows,
     custom: Boolean(course?.scheme.length),
-    finalLetter: course?.finalLetter ?? '',
   }
   const [form, set, clear] = useDraft(`course:${course?.id ?? `new:${semester ?? ''}`}`, initial)
   const [submitted, setSubmitted] = useState(false)
@@ -35,7 +34,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   // The course goes into the semester that was open when it was added; it is not asked for here.
   const termName = course?.semester ?? semester ?? data.settings.currentSemester
   const credits = Number(form.credits)
-  const isPoints = form.basis === 'points'
+  const isPoints = basis === 'points'
   const totalPoints = Number(form.totalPoints)
   const total = isPoints ? totalPoints : 100
   const safeTotal = total > 0 ? total : 100
@@ -49,10 +48,6 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   }
   const discard = () => { clear(); onClose() }
 
-  const changeBasis = (next: string) => {
-    const nextTotal = next === 'points' ? (totalPoints > 0 ? totalPoints : 100) : 100
-    set({ basis: next, rowsTotal: nextTotal, scheme: rescaleRows(form.scheme, form.rowsTotal, nextTotal) })
-  }
   const changeTotal = (value: string) => {
     const next = Number(value)
     if (value.trim() && next > 0 && Number.isFinite(next)) set({ totalPoints: value, rowsTotal: next, scheme: rescaleRows(form.scheme, form.rowsTotal, next) })
@@ -67,7 +62,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
       id: course?.id ?? newId(), code: `${form.subject} ${form.number}`, name: course?.name ?? '', credits,
       semester: termName, instructor: course?.instructor ?? '', room: course?.room ?? '', schedule: course?.schedule ?? '', notes: course?.notes ?? '',
       basis: isPoints ? 'points' : 'percent', totalPoints: isPoints ? totalPoints : 100, scheme,
-      finalLetter: parsed.scheme.some((g) => !g.off && g.letter === form.finalLetter) ? form.finalLetter : '',
+      finalLetter: parsed.scheme.some((g) => !g.off && g.letter === course?.finalLetter) ? course!.finalLetter : '',
       assessments: course?.assessments ?? [],
       bonus: course?.bonus,
     }
@@ -91,11 +86,6 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     navigate('/courses', { replace: true })
   }
 
-  const text = (key: 'credits' | 'finalLetter') => ({
-    value: form[key], onChange: (v: string) => set({ [key]: v }), submitted,
-  })
-  const finalOptions: [string, string][] = [['', 'Calculate from scores'], ...parsed.scheme.filter((g) => !g.off).map((g): [string, string] => [g.letter, g.letter])]
-
   return (
     <>
       <Modal title={course ? 'Edit Course' : 'New Course'} onClose={onClose}>
@@ -110,18 +100,13 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
                 value={form.number} onChange={(v) => set({ number: v.replace(/\D/g, '').slice(0, 4) })} />
             </div>
             <div data-invalid={Boolean(errors.credits)}>
-              <Field label="GPA Credit Hours:" type="number" {...text('credits')} error={errors.credits}
+              <Field label="GPA Credit Hours:" type="number" value={form.credits} onChange={(v) => set({ credits: v })} submitted={submitted} error={errors.credits}
                 help="GPA Credit hours are used for insights and estimation into your GPA. Enter 0 if this course will not affect your GPA." />
             </div>
-            <Field label="Assignments are weighted by:" value={form.basis} onChange={changeBasis} options={[['percent', 'Percentages'], ['points', 'Points']]} />
             {isPoints && (
               <div data-invalid={Boolean(errors.totalPoints)}>
                 <Field label="Total points in the course:" type="number" value={form.totalPoints} onChange={changeTotal} error={errors.totalPoints} submitted={submitted} />
               </div>
-            )}
-            {course && (
-              <Field label="Official final grade:" optional {...text('finalLetter')} options={finalOptions}
-                help="Set this once the grade is posted. It replaces the calculated grade." />
             )}
           </div>
 

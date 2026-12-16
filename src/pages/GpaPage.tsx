@@ -29,7 +29,7 @@ export default function GpaPage() {
         <div className="title-row">
           <h1>GPA Progress</h1>
           <button className="icon-btn tip" data-tip="Show GPA help" aria-label="Show GPA help" onClick={() => setAbout(true)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01" /></svg>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01" /></svg>
           </button>
         </div>
         {semesters.length > 1 && (
@@ -58,28 +58,30 @@ export default function GpaPage() {
         </section>
 
         <div className="gauges">
-          <Gauge label="Semester" max={max} {...progress.term} />
-          <Gauge label="Overall" max={max} {...progress.after} />
+          <Gauge info label="Semester" max={max} {...progress.term} />
+          <Gauge info label="Overall" max={max} {...progress.after} />
         </div>
 
         <section className="progress-column" aria-labelledby="overall-title">
           <h2 id="overall-title" className="band-head">Overall</h2>
-          <div className="stat-wrap">
-            <div className="panel stat-card">
-              <h3>Before<br />{semester}</h3>
-              <div><span className="value">{progress.before.credits + transferCredits}</span><span className="caption">Hours</span></div>
-              <div><span className="value">{precise(progress.before.gpa)}</span><span className="caption">GPA</span></div>
-            </div>
-            <button className="btn quiet" onClick={() => setEditing(true)}>Edit earlier results</button>
+          <div className="panel stat-card before">
+            <h3>Before<br />{semester}</h3>
+            <div><span className="value">{progress.before.credits + transferCredits}</span><span className="caption">Hours</span></div>
+            <div><span className="value">{precise(progress.before.gpa)}</span><span className="caption">GPA</span></div>
+            <button className="icon-btn edit-earlier tip tip-left" data-tip="Edit earlier results" aria-label="Edit earlier results" onClick={() => setEditing(true)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1M14 7l3 3" /></svg>
+            </button>
           </div>
           <div className="panel stat-card after">
             <h3>After<br />{semester}</h3>
             <div><span className="value">{progress.after.credits + transferCredits}</span><span className="caption">Hours</span></div>
             <div><span className="value">{precise(progress.after.current)}</span><span className="caption">Current</span></div>
             <div className="range">
-              <span className="value">{precise(progress.after.best)}</span>
-              <span className="caption">Best to worst</span>
-              <span className="value">{precise(progress.after.worst)}</span>
+              <span className="value"><span className="sr-only">Best </span>{precise(progress.after.best)}</span>
+              <span className="range-mark" aria-hidden="true">⊤</span>
+              <span className="caption">Range</span>
+              <span className="range-mark" aria-hidden="true">⊥</span>
+              <span className="value"><span className="sr-only">Worst </span>{precise(progress.after.worst)}</span>
             </div>
           </div>
         </section>
@@ -135,24 +137,34 @@ function CourseRow({ course }: { course: Course }) {
   )
 }
 
-export function Gauge({ label, max, current, best, worst }: { label: string; max: number; current: number | null; best: number | null; worst: number | null }) {
+/** `info` adds the best and worst button on the line; off where the whole gauge is a link. */
+export function Gauge({ label, max, current, best, worst, info }: { label: string; max: number; current: number | null; best: number | null; worst: number | null; info?: boolean }) {
   const at = (value: number) => `${(Math.min(max, Math.max(0, value)) / max) * 100}%`
   const ticks = Array.from({ length: Math.floor(max * 2) }, (_, i) => (i + 1) / 2)
   return (
     <figure className="gauge">
       <div className="gauge-frame">
         <h2>{label}</h2>
-        <div className="gauge-plot" aria-hidden="true">
-          {best !== null && worst !== null && (
-            <div className="gauge-band" style={{ bottom: at(worst), height: `calc(${at(best)} - ${at(worst)})` }} />
+        <div className="gauge-body">
+          <div className="gauge-plot" aria-hidden="true">
+            {best !== null && worst !== null && (
+              <div className="gauge-band" style={{ bottom: at(worst), height: `calc(${at(best)} - ${at(worst)})` }} />
+            )}
+            {ticks.map((t) => <div key={t} className="gauge-tick" style={{ bottom: `calc(${at(t)} - 20px)`, height: 20 }}>{t.toFixed(1)}</div>)}
+            {current !== null && <div className="gauge-mark" style={{ bottom: at(current) }}><span>{formatGpa(current)}</span></div>}
+          </div>
+          {info && (
+            <div className="gauge-info-layer">
+              <button type="button" className="gauge-info tip tip-left" style={{ bottom: `calc(${at(current ?? 0)} - 10px)` }}
+                data-tip={`Best ${formatGpa(best)}\nWorst ${formatGpa(worst)}`} aria-label={`${label} GPA range: best ${formatGpa(best)}, worst ${formatGpa(worst)}`}>
+                i
+              </button>
+            </div>
           )}
-          {ticks.map((t) => <div key={t} className="gauge-tick" style={{ bottom: `calc(${at(t)} - 20px)`, height: 20 }}>{t.toFixed(1)}</div>)}
-          {current !== null && <div className="gauge-mark" style={{ bottom: at(current) }}><span>{formatGpa(current)}</span></div>}
         </div>
       </div>
-      <figcaption>
-        <span className="sr-only">{label} GPA: current {formatGpa(current)}. </span>
-        Best {formatGpa(best)}<br />Worst {formatGpa(worst)}
+      <figcaption className="sr-only">
+        {label} GPA: current {formatGpa(current)}. Best {formatGpa(best)}, worst {formatGpa(worst)}.
       </figcaption>
     </figure>
   )
