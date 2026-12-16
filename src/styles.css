@@ -22,7 +22,7 @@
   color-scheme: dark;
 }
 :root {
-  --radius: 16px; --radius-small: 10px; --pill: 999px;
+  --radius: 8px; --radius-small: 4px; --radius-card: 16px; --pill: 999px;
   --body: 1rem; --secondary: 0.875rem; --meta: 0.75rem;
   --fast: 150ms; --enter: 200ms;
   --vp-wide: 1120px;
@@ -501,49 +501,44 @@ html { scrollbar-gutter: stable; }
 .main-menu a:hover { background: var(--surface-2); }
 @media (max-width: 479px) { .main-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } .main-menu a:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
-/* Rounded shell, with the sections down the left */
-.topbar { margin: 8px 8px 0; border: 1px solid var(--line); border-radius: var(--radius); }
+/* Sections down the left */
 .side { flex: 0 0 168px; align-self: flex-start; position: sticky; top: 8px; margin: 8px 0 8px 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.side a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; color: var(--accent-text); text-decoration: none; }
-main:focus { border-radius: var(--radius); }
-.course-bar { bottom: 8px; margin: 0 8px 8px; padding: 6px; gap: 8px; border: 1px solid var(--line); border-radius: var(--pill); }
-.course-bar a { min-height: 48px; }
-.panel > .table-scroll:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.tabs { gap: 8px; border-bottom: 0; padding: 2px 2px 4px; }
-.switch, .switch button { border-radius: var(--pill); }
-.add-row { gap: 8px; padding: 8px; }
-.drawer { margin: 8px 8px 8px auto; height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); width: min(440px, calc(100% - 16px)); border-width: 1px; border-radius: var(--radius); }
-.bar { border-radius: var(--radius-small) var(--radius-small) 0 0; }
-.meters i { border-radius: var(--pill); }
+.side a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: var(--radius); color: var(--accent-text); text-decoration: none; }
 .topbar nav.open { animation: fade var(--fast) ease-out; }
+
+/* Rounded only where the gradebook recording is: grade cards, header bands, gauges, the grade switch and flask. */
+.assignments, .needed { border-radius: var(--radius-card); }
+.band-head, .switch, .toolbar-head .head-btn { border-radius: var(--pill); }
 
 /* Trim: every button gets an outline and a small lower edge, so it reads as pressable. */
 :root { --trim: color-mix(in srgb, var(--accent) 45%, transparent); --lift: 0 2px 0 color-mix(in srgb, var(--accent) 25%, transparent); }
-.btn, .btn.quiet, .chip, .icon-btn, .side a, .course-bar a, .tabs button, .add-row button, .add-row button + button, .date, .semesters .open, .settings > nav button, .topbar nav a:not(.sync-status), .day-count, .entry.more, .main-menu a {
+.btn, .btn.quiet, .chip, .icon-btn, .side a, .date, .semesters .open, .settings > nav button, .topbar nav a:not(.sync-status), .day-count, .entry.more, .main-menu a {
   border: 1px solid var(--trim); box-shadow: var(--lift);
 }
-.btn, .chip, .side a, .course-bar a, .tabs button, .add-row button, .topbar nav a:not(.sync-status), .settings > nav button { border-radius: var(--pill); }
+/* The bottom bar, page tabs and add row keep their flat shape; only their lines are stronger. */
+.course-bar a { border-right-color: var(--trim); }
+.course-bar, .add-row { border-top-color: var(--trim); }
+.add-row button + button { border-left-color: var(--trim); }
+.tabs { border-bottom-color: var(--trim); }
 .btn.primary, .btn.danger { box-shadow: 0 2px 0 rgb(0 0 0 / 0.25); }
 .btn.danger { border-color: var(--danger); }
 .btn.danger-quiet { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
 .btn:disabled { box-shadow: none; border-color: var(--control-line); }
 .head-btn, .switch { border: 1px solid color-mix(in srgb, var(--on-accent) 60%, transparent); }
-.side a:hover, .tabs button:hover { background: var(--surface-2); }
-.side a[aria-current='page'], .tabs button[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.side a:hover { background: var(--surface-2); }
+.side a[aria-current='page'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .date.today { border-color: var(--accent); }
 .entry.task, .entry.event { border: 1px solid var(--trim); border-left-width: 4px; }
 .entry.task { border-left-color: var(--accent); }
 .entry.event { border-left-color: var(--event); }
-.btn, .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a { transition: transform 100ms ease-out; }
-:is(.btn:not(:disabled), .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a):active { transform: translateY(1px); box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .btn, .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a { transition: none; } }
+.btn, .chip, .icon-btn, .head-btn, .side a, .date, .main-menu a { transition: transform 100ms ease-out; }
+:is(.btn:not(:disabled), .chip, .icon-btn, .head-btn, .side a, .date, .main-menu a):active { transform: translateY(1px); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .btn, .chip, .icon-btn, .head-btn, .side a, .date, .main-menu a { transition: none; } }
 
 @media (max-width: 767px) {
-  .topbar { margin: 4px 4px 0; }
   .side { flex-basis: 68px; margin: 4px 0 4px 4px; padding: 4px; gap: 4px; }
-  .side a { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 0; font-size: var(--meta); border-radius: var(--radius); }
+  .side a { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 0; font-size: var(--meta); }
   .page { padding-inline: 8px; }
-  .course-bar { margin: 0 4px 4px; bottom: 4px; }
 }
 
 /* Phones: the sidebar takes width, so tighten what sits beside it. */
@@ -553,7 +548,6 @@ main:focus { border-radius: var(--radius); }
   .page { padding-inline: 4px; }
   .tabs { gap: 4px; }
   .tabs button { padding: 0 10px; }
-  .course-bar { gap: 4px; }
   .course-bar a { min-width: 80px; padding: 0 10px; }
   .course-bar a.fixed { min-width: 48px; }
   .course-bar a.home { min-width: 44px; padding: 0; }

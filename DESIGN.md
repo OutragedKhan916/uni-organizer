@@ -15,7 +15,7 @@ Tokens live at the top of [src/styles.css](src/styles.css). Shared components li
 | Event | `--event`, `--event-soft` | Google events only (also rounded, so colour is not the only cue) |
 | Type | 16 / 14 / 12 px; weights 400, 500, 600 | Body, secondary, meta |
 | Spacing | Multiples of 4 and 8 px | |
-| Radius | `--radius` 16 px, `--radius-small` 10 px, `--pill` | Buttons and tabs are pills |
+| Radius | `--radius` 8 px, `--radius-small` 4 px, `--radius-card` 16 px, `--pill` | Cards and pills only on grade cards, header bands, gauges, the grade switch and flask |
 | Trim | `--trim`, `--lift` | Outline and lower edge on every button |
 | Motion | `--fast` 150 ms, `--enter` 200 ms | Dialog and drawer entry only |
 
