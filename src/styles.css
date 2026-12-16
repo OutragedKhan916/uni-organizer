@@ -576,3 +576,72 @@ html { scrollbar-gutter: stable; }
   .progress .course-row .big { font-size: 1.125rem; }
   .progress .course-row .caption { font-size: 0.625rem; }
 }
+
+/* Course page: the three cards start and end on the same lines. */
+.course-layout { align-items: stretch; }
+.course-layout > .course-gauge, .course-layout > .needed { display: flex; flex-direction: column; }
+.course-layout > .course-gauge .gauge-plot { flex: 1 0 384px; height: auto; }
+.needed p { padding: 6px 12px; }
+.needed ul { flex: 1; display: flex; flex-direction: column; }
+.needed li { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 8px; }
+.needed .value { font-size: 1.125rem; }
+
+/* Course tabs as one segmented control */
+.tabs.course-tabs { align-self: center; max-width: 100%; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--pill); box-shadow: var(--shadow); overflow: visible; }
+.course-tabs button { min-height: 36px; min-width: 104px; padding: 0 20px; border: 0; border-radius: var(--pill); font-size: var(--secondary); font-weight: 500; }
+.course-tabs button:hover { background: var(--surface-2); color: var(--text); }
+.course-tabs button[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.course-tabs button:focus-visible { outline-offset: 2px; }
+@media (max-width: 479px) { .course-tabs button { min-width: 0; padding: 0 16px; } }
+
+/* One header height on all three cards, with small pill controls as in the recording */
+.course-layout .card-head, .course-layout .gauge-frame h2 { display: flex; align-items: center; justify-content: center; min-height: 48px; padding-block: 0; }
+.course-layout .card-head.toolbar-head { justify-content: space-between; padding-inline: 12px; }
+.toolbar-head .head-btn { position: relative; min-width: 44px; min-height: 30px; height: 30px; }
+.toolbar-head .switch { padding: 2px; gap: 2px; overflow: visible; }
+.toolbar-head .switch button { position: relative; min-width: 40px; min-height: 24px; height: 24px; padding: 0 8px; border-radius: var(--pill); line-height: 1; }
+/* The drawn buttons are small; the area that takes a tap stays 44px tall. */
+.toolbar-head .head-btn::after { content: ''; position: absolute; inset: -7px 0; }
+.toolbar-head .switch button::after { content: ''; position: absolute; inset: -10px 0; }
+.toolbar-head .head-btn { border: 1px solid color-mix(in srgb, var(--on-accent) 70%, transparent); border-radius: var(--pill); }
+
+/* Category popup: four settings in a row, a plum grade table, Cancel and Confirm */
+.modal:has(.category-form) .drawer-head .btn { display: none; }
+.modal:has(.category-form) .drawer-head h2 { font-weight: 400; font-size: 1.25rem; color: var(--muted); }
+.category-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; text-align: center; }
+.category-settings > div { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); line-height: 1.35; }
+.category-settings .boxed, .stepper { width: 100%; max-width: 120px; height: 46px; min-height: 0; border: 1px solid var(--control-line); border-radius: var(--radius-small); background: var(--surface); }
+.category-settings .boxed { text-align: center; font-size: 1.5rem; padding: 0 4px; }
+.stepper { display: flex; align-items: center; }
+.stepper input { flex: 1; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: center; font-size: 1.5rem; }
+.stepper button { flex: none; position: relative; width: 26px; height: 26px; margin: 0 6px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.stepper button::after { content: ''; position: absolute; inset: -9px -6px; }
+.stepper:has([aria-invalid='true']), .category-settings [aria-invalid='true'] { border-color: var(--danger); }
+.plain { min-height: 46px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; color: var(--accent-text); font: inherit; cursor: pointer; }
+.plain:hover:not(:disabled) { background: var(--surface-2); }
+.plain:disabled { color: var(--muted); cursor: default; }
+.each { min-height: 24px; margin-top: -8px; text-align: center; color: var(--muted); font-size: var(--secondary); }
+.category-form .grade-table { flex: none; border-radius: var(--radius-card); box-shadow: var(--shadow); }
+.category-form .grade-table table { font-size: var(--body); }
+.category-form .grade-table thead th { position: sticky; top: 0; z-index: 1; background: var(--accent); color: var(--on-accent); font-size: 1.125rem; text-align: center; }
+.category-form .grade-table tbody th { text-align: center; font-weight: 400; color: var(--accent-text); }
+.category-form .grade-table tbody tr { height: 44px; }
+.category-form .grade-table tbody tr:nth-child(even) { background: var(--surface-2); }
+.category-form .grade-table th, .category-form .grade-table td { padding-block: 2px; }
+.category-form .grade-table td { width: 160px; }
+.grade-input { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.grade-input input { width: 72px; min-height: 40px; padding: 0 4px; border: 1px solid transparent; border-radius: var(--radius-small); background: transparent; text-align: right; }
+.grade-input input:hover { border-color: var(--line); }
+.grade-input input:focus { border-color: var(--control-line); background: var(--surface); }
+.grade-input input[aria-invalid='true'] { border-color: var(--danger); }
+.grade-input i { min-width: 24px; font-style: normal; font-size: var(--secondary); color: var(--muted); }
+.category-actions { display: flex; justify-content: space-between; gap: 8px; }
+.category-actions button { min-height: 44px; min-width: 88px; padding: 0 16px; border: 0; border-radius: var(--radius-small); font: inherit; font-size: var(--secondary); cursor: pointer; }
+.category-actions .cancel { background: none; color: var(--danger); }
+.category-actions .cancel:hover { background: var(--danger-soft); }
+.category-actions .confirm-btn { background: var(--surface-2); color: var(--text); font-weight: 500; }
+.category-actions .confirm-btn:hover { background: var(--accent-soft); }
+@media (max-width: 479px) {
+  .category-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .category-form .grade-table td { width: 112px; }
+}

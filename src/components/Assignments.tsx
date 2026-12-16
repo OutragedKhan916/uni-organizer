@@ -249,7 +249,7 @@ export default function Assignments({ course }: { course: Course }) {
       </div>
 
       {category && (
-        <CategoryModal draftKey={`category:${course.id}:${trial ? 'trial:' : ''}${category.item ? JSON.stringify(category.item) : 'new'}`} item={category.item} maxWeight={maxWeight} unit={pts ? 'Points possible' : 'Weight (% of course)'}
+        <CategoryModal draftKey={`category:${course.id}:${trial ? 'trial:' : ''}${category.item ? JSON.stringify(category.item) : 'new'}`} item={category.item} maxWeight={maxWeight}
           onClose={() => setCategory(null)} onSave={(next) => { setList((items) => upsert(items, next)); setCategory(null) }} />
       )}
       {deleting && (
@@ -262,75 +262,133 @@ export default function Assignments({ course }: { course: Course }) {
   )
 }
 
-function CategoryModal({ draftKey, item, maxWeight, unit, onSave, onClose }: {
-  draftKey: string; item?: Assessment; maxWeight: number; unit: string; onSave: (item: Assessment) => void; onClose: () => void
+function CategoryModal({ draftKey, item, maxWeight, onSave, onClose }: {
+  draftKey: string; item?: Assessment; maxWeight: number; onSave: (item: Assessment) => void; onClose: () => void
 }) {
-  // Closing keeps what was typed; saving or discarding clears it.
+  // Closing keeps what was typed; Confirm or Cancel clears it.
   const [form, set, clear] = useDraft(draftKey, {
-    name: item?.name ?? '', weight: item ? String(item.weight) : '', count: String(item?.items?.length ?? 5), drop: String(item?.drop ?? 0),
-    grades: (item?.items ?? []).map((n) => (n === null ? '' : String(n))),
+    name: item?.name ?? '', weight: item ? String(item.weight) : '', count: String(item?.items?.length ?? 3), drop: String(item?.drop ?? 0),
+    mode: 'pct', grades: (item?.items ?? []).map((n) => (n === null ? '' : String(n))),
   })
-  const { name, weight, count, drop, grades } = form
+  const { name, weight, count, drop, mode, grades } = form
   const [submitted, setSubmitted] = useState(false)
-  // Grade boxes that were left and not focused again: their errors show before saving.
-  const [left, setLeft] = useState<number[]>([])
+  // Boxes that were left and not focused again: their errors show before saving.
+  const [left, setLeft] = useState<string[]>([])
+  const [dropping, setDropping] = useState(Number(drop) > 0)
 
   const total = Number(count)
   const validCount = Number.isInteger(total) && total >= 1 && total <= 50
-  const rows = Array.from({ length: validCount ? total : 0 }, (_, i) => grades[i] ?? '')
-  const parsed = rows.map((g) => parseUpTo(g.trim(), 200))
   const dropped = Number(drop)
+  const validDrop = Number.isInteger(dropped) && dropped >= 0 && dropped < (validCount ? total : 50)
+  const each = validCount && validDrop && Number(weight) > 0 ? Number(weight) / (total - dropped) : 0
+  const pointsMode = mode === 'pts'
+  const rows = Array.from({ length: validCount ? total : 0 }, (_, i) => grades[i] ?? '')
+  const highest = pointsMode ? Math.round(each * 200) / 100 : 200
+  const parsed = rows.map((g) => parseUpTo(g.trim(), highest))
   const errors = {
     name: name.trim() ? '' : 'Enter a name, such as Homework.',
-    weight: weight.trim() && Number(weight) >= 0 && Number(weight) <= maxWeight ? '' : `Enter a number from 0 to ${maxWeight}.`,
+    weight: weight.trim() && Number(weight) >= 0 && Number(weight) <= maxWeight ? '' : `Enter total points from 0 to ${maxWeight}.`,
     count: validCount ? '' : 'Enter how many grades, from 1 to 50.',
-    drop: Number.isInteger(dropped) && dropped >= 0 && dropped < (validCount ? total : 50) ? '' : 'Drop fewer grades than the category has.',
-    grades: parsed.includes(undefined) ? 'Use grades from 0 to 200, or leave them empty.' : '',
+    drop: validDrop ? '' : 'Drop fewer grades than the category has.',
+    grades: parsed.includes(undefined) ? `Use grades from 0 to ${highest}, or leave them empty.` : '',
   }
+  const shows = (key: keyof typeof errors) => Boolean(errors[key]) && (submitted || left.includes(key))
+  const watch = (key: string) => ({
+    onBlur: () => setLeft((now) => [...now, key]),
+    onFocus: () => setLeft((now) => now.filter((x) => x !== key)),
+  })
+  const step = (key: 'count' | 'drop', by: number, min: number, max: number) =>
+    set({ [key]: String(Math.min(max, Math.max(min, (Number(form[key]) || 0) + by))) })
+
+  /** Switching mode converts what is already typed, so no grade changes meaning. */
+  const switchMode = () => {
+    const factor = pointsMode ? 100 / each : each / 100
+    set({
+      mode: pointsMode ? 'pct' : 'pts',
+      grades: grades.map((g) => (g.trim() && Number.isFinite(Number(g)) ? String(Math.round(Number(g) * factor * 100) / 100) : g)),
+    })
+  }
+
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSubmitted(true)
     if (Object.values(errors).some(Boolean)) return focusFirstError(e.currentTarget)
     clear()
-    onSave({ id: item?.id ?? newId(), name: name.trim(), weight: Number(weight), score: null, items: parsed.map((n) => n ?? null), drop: dropped })
+    const items = parsed.map((n) => (n === null || n === undefined ? null : pointsMode ? (n / each) * 100 : n))
+    onSave({ id: item?.id ?? newId(), name: name.trim(), weight: Number(weight), score: null, items, drop: dropped })
   }
+
+  const stepper = (key: 'count' | 'drop', label: string, min: number, max: number) => (
+    <div className="stepper" data-invalid={Boolean(errors[key])}>
+      <button type="button" aria-label={`Decrease ${label}`} onClick={() => step(key, -1, min, max)}><Chevron d="M6 9l6 6 6-6" /></button>
+      <input value={form[key]} inputMode="numeric" aria-label={label} aria-invalid={shows(key) || undefined}
+        onChange={(e) => set({ [key]: e.target.value })} {...watch(key)} />
+      <button type="button" aria-label={`Increase ${label}`} onClick={() => step(key, 1, min, max)}><Chevron d="M6 15l6-6 6 6" /></button>
+    </div>
+  )
   const label = name.trim() || 'Grade'
+
   return (
-    <Modal title={item ? `Editing “${item.name}” category` : 'New category'} onClose={onClose}>
-      <form onSubmit={submit} noValidate>
-        <div data-invalid={Boolean(errors.name)}><Field label="Category name" autoFocus value={name} onChange={(v) => set({ name: v })} error={errors.name} submitted={submitted} /></div>
-        <div className="field-row three">
-          <div data-invalid={Boolean(errors.weight)}><Field label={unit} type="number" value={weight} onChange={(v) => set({ weight: v })} error={errors.weight} submitted={submitted} /></div>
-          <div data-invalid={Boolean(errors.count)}><Field label="Number of grades" type="number" value={count} onChange={(v) => set({ count: v })} error={errors.count} submitted={submitted} /></div>
-          <div data-invalid={Boolean(errors.drop)}><Field label="Drop lowest" type="number" value={drop} onChange={(v) => set({ drop: v })} error={errors.drop} submitted={submitted} /></div>
-        </div>
-        {!errors.weight && validCount && total > dropped && (
-          <p className="help">Each counted grade is worth {Number((Number(weight) / (total - dropped)).toFixed(2))}{unit.startsWith('Weight') ? '% of the course' : ' points'}.</p>
+    <Modal title={item ? `Editing “${item.name}” Category` : 'New Category'} onClose={onClose}>
+      <form className="category-form" onSubmit={submit} noValidate>
+        {!item && (
+          <div data-invalid={Boolean(errors.name)}>
+            <Field label="Category name" autoFocus value={name} onChange={(v) => set({ name: v })} error={errors.name} submitted={submitted} />
+          </div>
         )}
+        <div className="category-settings">
+          <div data-invalid={Boolean(errors.weight)}>
+            <span>Total<br />Points</span>
+            <input className="boxed" value={weight} inputMode="decimal" aria-label="Total points" aria-invalid={shows('weight') || undefined}
+              onChange={(e) => set({ weight: e.target.value })} {...watch('weight')} />
+          </div>
+          <div>
+            <span>Number<br />of Grades</span>
+            {stepper('count', 'number of grades', 1, 50)}
+          </div>
+          <div>
+            <span>Drop Lowest<br />Grades</span>
+            {dropping ? stepper('drop', 'grades dropped', 0, Math.max(0, total - 1)) : (
+              <button type="button" className="plain" onClick={() => { setDropping(true); if (total > 1) set({ drop: '1' }) }}>Enable</button>
+            )}
+          </div>
+          <div>
+            <span>Grade<br />Input Mode</span>
+            <button type="button" className="plain" disabled={!each} onClick={switchMode}>{pointsMode ? 'Points' : 'Percentages'}</button>
+          </div>
+        </div>
+        {(['weight', 'count', 'drop'] as const).filter(shows).map((key) => <p key={key} className="field-error" role="alert">{errors[key]}</p>)}
+        <p className="each" role="status">{each ? `Each assignment is worth ${Number(each.toFixed(2))} points.` : ''}</p>
         <div className="grade-table" data-invalid={Boolean(errors.grades)}>
           <table>
-            <thead><tr><th scope="col">Assignment</th><th scope="col">Grade (%)</th></tr></thead>
+            <thead><tr><th scope="col">Assignment</th><th scope="col">Grade</th></tr></thead>
             <tbody>
               {rows.map((grade, i) => (
                 <tr key={i}>
                   <th scope="row">{label} {i + 1}</th>
                   <td>
-                    <input className="cell num" value={grade} inputMode="decimal" placeholder="—" aria-label={`${label} ${i + 1}, percent`}
-                      aria-invalid={((submitted || left.includes(i)) && parsed[i] === undefined) || undefined}
-                      onBlur={() => setLeft((now) => [...now, i])} onFocus={() => setLeft((now) => now.filter((x) => x !== i))}
-                      onChange={(e) => set({ grades: rows.map((g, j) => (j === i ? e.target.value : g)) })} />
+                    <span className="grade-input">
+                      <input value={grade} inputMode="decimal" aria-label={`${label} ${i + 1}, ${pointsMode ? 'points' : 'percent'}`}
+                        aria-invalid={((submitted || left.includes(`g${i}`)) && parsed[i] === undefined) || undefined} {...watch(`g${i}`)}
+                        onChange={(e) => set({ grades: rows.map((g, j) => (j === i ? e.target.value : g)) })} />
+                      <i aria-hidden="true">{pointsMode ? `/ ${Number(each.toFixed(2))}` : '%'}</i>
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {errors.grades && (submitted || left.some((i) => parsed[i] === undefined)) && <p className="field-error" role="alert">{errors.grades}</p>}
-        <div className="actions end">
-          <button type="button" className="btn" onClick={() => { clear(); onClose() }}>Discard changes</button>
-          <button type="submit" className="btn primary">{item ? 'Save grades' : 'Add category'}</button>
+        {errors.grades && (submitted || left.some((k) => k[0] === 'g' && parsed[Number(k.slice(1))] === undefined)) && <p className="field-error" role="alert">{errors.grades}</p>}
+        <div className="category-actions">
+          <button type="button" className="cancel" onClick={() => { clear(); onClose() }}>Cancel</button>
+          <button type="submit" className="confirm-btn">Confirm</button>
         </div>
       </form>
     </Modal>
   )
 }
+
+const Chevron = ({ d }: { d: string }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
