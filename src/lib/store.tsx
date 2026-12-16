@@ -1,9 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { guessSemester } from './date'
 import { DEFAULT_SCALE } from './gpa'
 import type { Course, Data, Task } from './types'
-
-const KEY = 'uni-max:data'
 
 export const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
@@ -87,63 +85,14 @@ export function parseData(input: unknown): Data {
   }
 }
 
-function load(): { data: Data; problem: string } {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(KEY)
-    return { data: raw ? parseData(JSON.parse(raw)) : emptyData(), problem: '' }
-  } catch {
-    try {
-      if (raw) localStorage.setItem(`${KEY}:unreadable`, raw)
-    } catch {
-      /* storage is unavailable; the message below covers it */
-    }
-    return {
-      data: emptyData(),
-      problem: 'Saved data could not be read, so the app started empty. Import a backup in Settings to restore it.',
-    }
-  }
-}
-
-type Store = { data: Data; problem: string; update: (change: (data: Data) => Data) => void }
+type Store = { data: Data; update: (change: (data: Data) => Data) => void }
 const StoreContext = createContext<Store | null>(null)
 
+/** Holds the signed-in person's data in memory only. SyncProvider loads and saves it in their account. */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [initial] = useState(load)
-  const [data, setData] = useState(initial.data)
-  const [problem, setProblem] = useState(initial.problem)
-  const dirty = useRef(false)
-
-  const update = useCallback((change: (data: Data) => Data) => {
-    dirty.current = true
-    setData(change)
-  }, [])
-
-  useEffect(() => {
-    if (!dirty.current) return
-    dirty.current = false
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data))
-    } catch {
-      setProblem('Changes are not being saved because browser storage is full or blocked. Export a backup in Settings now.')
-    }
-  }, [data])
-
-  // Keep two open tabs from overwriting each other.
-  useEffect(() => {
-    const sync = (e: StorageEvent) => {
-      if (e.key !== KEY || !e.newValue) return
-      try {
-        setData(parseData(JSON.parse(e.newValue)))
-      } catch {
-        /* ignore unreadable writes from another tab */
-      }
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
-
-  return <StoreContext.Provider value={{ data, problem, update }}>{children}</StoreContext.Provider>
+  const [data, setData] = useState(emptyData)
+  const update = useCallback((change: (data: Data) => Data) => setData(change), [])
+  return <StoreContext.Provider value={{ data, update }}>{children}</StoreContext.Provider>
 }
 
 export function useStore() {

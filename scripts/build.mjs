@@ -22,6 +22,8 @@ const options = {
   define: {
     'process.env.NODE_ENV': JSON.stringify(serve ? 'development' : 'production'),
     GOOGLE_CLIENT_ID: JSON.stringify(process.env.GOOGLE_CLIENT_ID ?? ''),
+    SUPABASE_URL: JSON.stringify(process.env.SUPABASE_URL ?? ''),
+    SUPABASE_ANON_KEY: JSON.stringify(process.env.SUPABASE_ANON_KEY ?? ''),
   },
 }
 

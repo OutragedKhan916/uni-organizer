@@ -1,6 +1,6 @@
 # uni-max
 
-A student dashboard for to-dos, homework, courses, grades and GPA, with Google Calendar support. It is a static React app that you can host free on GitHub Pages.
+A student dashboard for to-dos, homework, courses, grades and GPA, with Google Calendar support and optional account sync. It is a static React app that you can host free on GitHub Pages.
 
 ## Features
 
@@ -14,11 +14,13 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 
 ## Your data
 
-Courses, tasks and settings are saved **in your browser only**. Nothing is sent to a server, and devices do not sync. Use **Settings → Export backup** to keep a copy or move to another device. Clearing site data erases it.
+You must sign in to use uni-max. Your courses, grades, tasks and settings are saved **only in your account** (in Supabase), never on the device, so you can open them on any phone or computer. Each person's data is private to their own account. Use **Settings → Your data → Export backup** if you want your own file copy.
+
+If an earlier version saved data in your browser, uni-max offers to import it into your account the first time you sign in.
 
 ## Run it locally
 
-Needs Node.js 22 or newer.
+Needs Node.js 22 or newer, and the Supabase settings from "Accounts and cloud sync" below in a `.env` file (the app does not run without them).
 
 ```bash
 npm install
@@ -32,6 +34,22 @@ Then open http://localhost:3000. `npm test` runs the tests, `npm run typecheck` 
 1. In the repository on GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 2. Push to the `main` branch. The included workflow tests, builds and deploys the site.
 3. The site appears at `https://<your-username>.github.io/<repository-name>/`.
+
+## Accounts and cloud sync (required)
+
+uni-max stores everything in a free [Supabase](https://supabase.com) project and does not run without one.
+
+1. Create a Supabase project.
+2. Open **SQL Editor**, paste the contents of [supabase/schema.sql](supabase/schema.sql) and run it. This creates one private row per user, protected by row level security.
+3. Open **Authentication → URL Configuration**. Set **Site URL** to your site (`https://<your-username>.github.io/<repository-name>/`) and add that address plus `http://localhost:3000/` under **Redirect URLs**.
+4. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key.
+5. For local use, copy `.env.example` to `.env` and fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then restart `npm run dev`. For your published site, add both as repository variables under **Settings → Secrets and variables → Actions → Variables**.
+
+The anon key is public by design; row level security keeps each person's data private. Never use the `service_role` key in this project.
+
+People sign in under **Settings → Account** with an email and password, or an emailed sign-in link. New accounts confirm their email first. Supabase's built-in email sender is limited to a few emails an hour, so set up your own SMTP under **Authentication → Emails** before sharing the site widely.
+
+How saving works: changes save to your account a moment after you make them, and other devices pick them up when you return to the tab. Nothing is kept on the device, so if you go offline the app warns you that changes are not saved yet; keep the tab open until they save. If two devices edit at the same moment, the later one is refreshed with the saved copy.
 
 ## Connect Google Calendar (optional)
 
@@ -50,4 +68,4 @@ The app asks for permission to view and edit calendar events. Sign-in lasts abou
 
 ## Tech stack
 
-React, TypeScript, Node.js build scripts (with esbuild), React Router, Google Identity Services and the Google Calendar API. Design tokens and components are described in [DESIGN.md](DESIGN.md).
+React, TypeScript, Node.js build scripts (with esbuild), React Router, Supabase (accounts and sync), Google Identity Services and the Google Calendar API. Design tokens and components are described in [DESIGN.md](DESIGN.md).

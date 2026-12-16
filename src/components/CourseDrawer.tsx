@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
 import { DEFAULT_SCHEME } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Course } from '../lib/types'
@@ -55,11 +55,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     else set({ totalPoints: value })
   }
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setSubmitted(true)
-    if (stepErrors[step - 1].some(Boolean)) return focusFirstError(e.currentTarget)
-    if (step < 3) { setStep(step + 1); setSubmitted(false); return }
+  const save = () => {
     // Skipping keeps an existing scheme, or starts from the default A+ to D scheme.
     const scheme = form.custom || course?.scheme.length ? parsed.scheme : parseRows(toRows(DEFAULT_SCHEME, safeTotal), safeTotal).scheme
     const next: Course = {
@@ -72,6 +68,19 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     }
     update((d) => ({ ...d, courses: upsert(d.courses, next) }))
     discard()
+  }
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setSubmitted(true)
+    if (stepErrors[step - 1].some(Boolean)) return focusFirstError(e.currentTarget)
+    if (step < 3) { setStep(step + 1); setSubmitted(false); return }
+    save()
+  }
+  /** Saves now with the standard scheme; the details can be edited later. */
+  const saveForLater = (e: MouseEvent<HTMLButtonElement>) => {
+    setSubmitted(true)
+    if (errors.subject || errors.number || errors.credits || errors.totalPoints) return focusFirstError(e.currentTarget.form!)
+    save()
   }
 
   const text = (key: 'credits' | 'finalLetter') => ({
@@ -101,22 +110,25 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
 
         {step === 2 && (
           <>
-            <fieldset className="choices">
-              <legend className="sr-only">Grading is based on</legend>
-              <label className="choice">
-                <input type="radio" name="basis" value="percent" checked={!isPoints} onChange={() => changeBasis('percent')} autoFocus data-autofocus />
-                <span>
-                  <strong>Percent</strong>
-                  <span className="example">Each item has a weight out of 100%. A midterm worth 30% where you score 85% adds 25.5 points to your final percent.</span>
-                </span>
-              </label>
-              <label className="choice">
-                <input type="radio" name="basis" value="points" checked={isPoints} onChange={() => changeBasis('points')} />
-                <span>
-                  <strong>Points</strong>
-                  <span className="example">Items add up to a point total. In a 500 point course, a midterm out of 100 where you earn 85 gives you 85 of your 500 points.</span>
-                </span>
-              </label>
+            <fieldset className="weighted">
+              <legend>My assignments are weighted by…</legend>
+              <div className="weighted-cards">
+                {([['percent', 'Percentages', ['15%', '25%', '25%']], ['points', 'Points', ['75 pts.', '125 pts.', '125 pts.']]] as const).map(([value, title, sample]) => (
+                  <label key={value} className="weighted-card">
+                    <input type="radio" name="basis" value={value} checked={(value === 'points') === isPoints} onChange={() => changeBasis(value)}
+                      {...(value === 'percent' ? { autoFocus: true, 'data-autofocus': true } : {})} />
+                    <strong>{title}</strong>
+                    <span className="weighted-sample" aria-hidden="true">
+                      {['Homework', 'Exam 1', 'Exam 2'].map((name, i) => <span key={name}><span>{name}</span><span className="num">{sample[i]}</span></span>)}
+                    </span>
+                    <span className="sr-only">
+                      {value === 'percent'
+                        ? 'Each item has a weight out of 100 percent, such as a midterm worth 30 percent.'
+                        : 'Items add up to a point total, such as a midterm out of 100 in a 500 point course.'}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
             {isPoints && (
               <div data-invalid={Boolean(errors.totalPoints)}>
@@ -166,6 +178,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
           {step === 1
             ? <button type="button" className="btn" onClick={discard}>Discard changes</button>
             : <button type="button" className="btn" onClick={() => { setStep(step - 1); setSubmitted(false) }}>Go back</button>}
+          {step === 2 && !course && <button type="button" className="btn quiet later" onClick={saveForLater}>Set up course later</button>}
           <button type="submit" className="btn primary">{step < 3 ? 'Continue' : 'Save course'}</button>
         </div>
       </form>

@@ -81,7 +81,7 @@ type FieldProps = {
   error?: string
   /** Show the error even if the field was never blurred (after a submit) */
   submitted?: boolean
-  type?: 'text' | 'number' | 'date' | 'search'
+  type?: 'text' | 'number' | 'date' | 'search' | 'email' | 'password'
   options?: [value: string, label: string][]
   multiline?: boolean
   help?: string
@@ -89,10 +89,11 @@ type FieldProps = {
   placeholder?: string
   autoFocus?: boolean
   suggestions?: string[]
+  autoComplete?: string
 }
 
 /** Labelled control. Validates on first blur, clears as soon as the field is focused again. */
-export function Field({ label, value, onChange, error = '', submitted, type = 'text', options, multiline, help, optional, placeholder, autoFocus, suggestions }: FieldProps) {
+export function Field({ label, value, onChange, error = '', submitted, type = 'text', options, multiline, help, optional, placeholder, autoFocus, suggestions, autoComplete }: FieldProps) {
   const id = useId()
   const [blurred, setBlurred] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -126,6 +127,7 @@ export function Field({ label, value, onChange, error = '', submitted, type = 't
           placeholder={placeholder}
           type={type === 'number' ? 'text' : type}
           inputMode={type === 'number' ? 'decimal' : undefined}
+          autoComplete={autoComplete}
           list={suggestions ? `${id}-list` : undefined}
           onChange={(e) => change(e.target.value)}
         />
@@ -136,23 +138,17 @@ export function Field({ label, value, onChange, error = '', submitted, type = 't
   )
 }
 
-/** Form state that survives closing the panel or reloading the page. */
+const drafts = new Map<string, object>()
+
+/** Form state that survives closing the panel. Kept in memory only, so a reload starts fresh. */
 export function useDraft<T extends object>(key: string, initial: T) {
-  const storageKey = `uni-max:draft:${key}`
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey)
-      return saved ? { ...initial, ...JSON.parse(saved) } : initial
-    } catch {
-      return initial
-    }
-  })
+  const [value, setValue] = useState<T>(() => ({ ...initial, ...(drafts.get(key) as Partial<T> | undefined) }))
   const set = (patch: Partial<T>) => {
     const next = { ...value, ...patch }
     setValue(next)
-    try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* drafts are best effort */ }
+    drafts.set(key, next)
   }
-  const clear = () => { try { localStorage.removeItem(storageKey) } catch { /* nothing to clear */ } }
+  const clear = () => { drafts.delete(key) }
   return [value, set, clear] as const
 }
 

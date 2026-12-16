@@ -20,7 +20,7 @@ await esbuild.build({
   platform: 'node',
   format: 'esm',
   packages: 'external',
-  define: { GOOGLE_CLIENT_ID: '""' },
+  define: { GOOGLE_CLIENT_ID: '""', SUPABASE_URL: '""', SUPABASE_ANON_KEY: '""' },
 })
 // Node reads these arguments as glob patterns, which need forward slashes on Windows.
 const compiled = globSync(`${out}/**/*.test.mjs`).map((file) => file.replaceAll('\\', '/'))

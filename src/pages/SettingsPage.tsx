@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import AccountSection from '../components/AccountSection'
 import SemestersSection from '../components/SemestersSection'
 import { ConfirmDialog, download, Field, focusFirstError, PageHeader, useDraft } from '../components/ui'
 import { todayKey } from '../lib/date'
@@ -6,7 +7,7 @@ import { useGoogle } from '../lib/google'
 import { emptyData, parseData, useStore } from '../lib/store'
 import type { Data } from '../lib/types'
 
-const SECTIONS = [['semesters', 'Semesters'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
+const SECTIONS = [['account', 'Account'], ['semesters', 'Semesters'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
 export default function SettingsPage() {
@@ -14,12 +15,13 @@ export default function SettingsPage() {
   const [revision, setRevision] = useState(0)
   return (
     <>
-      <PageHeader title="Settings" description="Semesters, earlier credits, Google Calendar and backups." />
+      <PageHeader title="Settings" description="Account, semesters, earlier credits, Google Calendar and backups." />
       <div className="settings">
         <nav aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => <button key={id} onClick={() => jump(id)}>{label}</button>)}
         </nav>
         <div className="settings-body">
+          <AccountSection />
           <SemestersSection />
           <GpaForm key={`gpa${revision}`} />
           <GoogleForm key={`google${revision}`} />
@@ -138,7 +140,6 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
     }
   }
   const replace = (next: Data, text: string) => {
-    Object.keys(localStorage).filter((k) => k.startsWith('uni-max:draft:')).forEach((k) => localStorage.removeItem(k))
     update(() => next)
     setMessage({ text, error: false })
     onReplace()
@@ -147,7 +148,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
   return (
     <section id="data" className="panel section">
       <h2>Your data</h2>
-      <p className="muted">Everything is stored in this browser only. Export a backup to move it to another device or keep it safe.</p>
+      <p className="muted">Everything is saved in your account. Export a backup file if you want your own copy.</p>
       <div className="actions">
         <button className="btn" onClick={() => download(`uni-max-backup-${todayKey()}.json`, JSON.stringify(data, null, 2), 'application/json')}>Export backup</button>
         <button className="btn" onClick={() => file.current?.click()}>Import backup</button>
@@ -161,14 +162,14 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
       {pending && (
         <ConfirmDialog
           title={`Replace your data with “${pending.name}”?`}
-          body={`The backup has ${pending.data.courses.length} courses and ${pending.data.tasks.length} tasks. Your current courses (${data.courses.length}) and tasks (${data.tasks.length}) are removed.`}
+          body={`The backup has ${pending.data.courses.length} courses and ${pending.data.tasks.length} tasks. Your current courses (${data.courses.length}) and tasks (${data.tasks.length}) are removed from your account.`}
           action="Replace data" onClose={() => setPending(null)}
           onConfirm={() => { replace(pending.data, 'Backup imported'); setPending(null) }} />
       )}
       {erasing && (
         <ConfirmDialog
           title="Erase all uni-max data?"
-          body={`Your courses (${data.courses.length}), tasks (${data.tasks.length}) and settings are removed from this browser. This cannot be undone.`}
+          body={`Your courses (${data.courses.length}), tasks (${data.tasks.length}) and settings are removed from your account. This cannot be undone.`}
           action="Erase data" onClose={() => setErasing(false)}
           onConfirm={() => { replace(emptyData(), 'All data erased'); setErasing(false) }} />
       )}

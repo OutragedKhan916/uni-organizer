@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import CourseBar from './components/CourseBar'
+import { SAVE_LABEL } from './components/AccountSection'
 import { courseStats } from './lib/gpa'
+import { useSync } from './lib/sync'
 import { useStore } from './lib/store'
 import CalendarPage from './pages/CalendarPage'
 import CourseDetail from './pages/CourseDetail'
@@ -22,7 +24,8 @@ const NAV = [
 ]
 
 export default function App() {
-  const { data, problem } = useStore()
+  const { data } = useStore()
+  const sync = useSync()
   const semester = data.courses.filter((c) => c.semester === data.settings.currentSemester)
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
@@ -76,13 +79,15 @@ export default function App() {
             </>
           )}
         </nav>
+        <Link to="/settings" className="sync-status" role="status">{SAVE_LABEL[sync.save]}</Link>
         <button className="btn theme-toggle" onClick={toggleTheme}>
           {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
         </button>
       </header>
       <main id="main" tabIndex={-1}>
         <div className="page">
-          {problem && <p className="notice error" role="alert">{problem}</p>}
+          {sync.save === 'offline' && <p className="notice error" role="alert">You are offline, so your latest changes are not saved yet. Keep this tab open until they save.</p>}
+          {sync.notice && <p className="notice" role="status">{sync.notice}</p>}
           <Routes>
             <Route path="/" element={<Today />} />
             <Route path="/tasks" element={<Tasks />} />

@@ -4,7 +4,6 @@ import { useStore } from './store'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
-const TOKEN_KEY = 'uni-max:google-token'
 const EXPIRED = 'Your Google session ended. Connect Google Calendar again.'
 
 type Token = { value: string; expires: number }
@@ -27,25 +26,11 @@ declare global {
   }
 }
 
-// The access token lives only for this browser tab and expires after about an hour.
-function readToken(): Token | null {
-  try {
-    const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null') as Token | null
-    return t && t.expires > Date.now() ? t : null
-  } catch {
-    return null
-  }
-}
-let token = readToken()
+// The access token lives only in memory: it is gone on reload and expires after about an hour.
+let token: Token | null = null
 const listeners = new Set<() => void>()
 function setToken(next: Token | null) {
   token = next
-  try {
-    if (next) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(next))
-    else sessionStorage.removeItem(TOKEN_KEY)
-  } catch {
-    /* the token still works until the page reloads */
-  }
   listeners.forEach((l) => l())
 }
 const subscribe = (l: () => void) => {
