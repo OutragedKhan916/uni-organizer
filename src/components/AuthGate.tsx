@@ -26,6 +26,14 @@ function SignInForm() {
     email: /^\S+@\S+\.\S+$/.test(email.trim()) ? '' : 'Enter your email, such as you@school.edu.',
     password: password.length >= 8 ? '' : 'Use at least 8 characters.',
   }
+  const withGoogle = async () => {
+    setWorking(true)
+    const { error } = await sync.google()
+    // On success the browser leaves for Google, so the buttons stay disabled.
+    if (!error) return
+    setWorking(false)
+    setMessage({ text: error, error: true })
+  }
   const run = async (kind: 'in' | 'up' | 'link') => {
     setSubmitted(true)
     if (errors.email || (kind !== 'link' && errors.password)) return
@@ -39,6 +47,8 @@ function SignInForm() {
 
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run('in') }} noValidate>
+      <button className="btn" type="button" disabled={working} onClick={() => void withGoogle()}>Continue with Google</button>
+      <p className="muted small">Or use your email:</p>
       <Field label="Email" type="email" autoComplete="email" autoFocus value={email} onChange={setEmail} error={errors.email} submitted={submitted} />
       <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={setPassword} error={errors.password} submitted={submitted} />
       <div className="actions">

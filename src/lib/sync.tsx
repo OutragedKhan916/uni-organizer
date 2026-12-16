@@ -23,6 +23,7 @@ type Sync = {
   signIn: (email: string, password: string) => Promise<Result>
   signUp: (email: string, password: string) => Promise<Result>
   emailLink: (email: string) => Promise<Result>
+  google: () => Promise<Result>
   signOut: () => Promise<void>
   importLegacy: () => Promise<void>
   startFresh: () => Promise<void>
@@ -237,6 +238,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect() } })
     return { error: error?.message ?? '', notice: error ? '' : 'Check your email for a sign-in link. Open it in this browser.' }
   }
+  const google: Sync['google'] = async () => {
+    const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect() } })
+    return { error: error?.message ?? '' }
+  }
   const signOut = async () => { await supabase!.auth.signOut() }
 
   const finish = async (initial: Data, clearOld: boolean) => {
@@ -258,7 +263,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         email: session?.user.email ?? '',
         save, notice, legacy,
         retry: () => setAttempt((n) => n + 1),
-        signIn, signUp, emailLink, signOut,
+        signIn, signUp, emailLink, google, signOut,
         importLegacy: () => finish(legacy ?? emptyData(), true),
         startFresh: () => finish(emptyData(), false),
       }}

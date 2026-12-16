@@ -1,6 +1,6 @@
 # uni-organizer
 
-A student dashboard for to-dos, homework, courses, grades and GPA, with Google Calendar support and optional account sync. It is a static React app that you can host free on GitHub Pages.
+A student dashboard for to-dos, homework, courses, grades and GPA, with Google Calendar support and account sync. It is a static React app that you can host free on GitHub Pages.
 
 ## Features
 
@@ -47,7 +47,11 @@ uni-organizer stores everything in a free [Supabase](https://supabase.com) proje
 
 The anon key is public by design; row level security keeps each person's data private. Never use the `service_role` key in this project.
 
-People sign in under **Settings → Account** with an email and password, or an emailed sign-in link. New accounts confirm their email first. Supabase's built-in email sender is limited to a few emails an hour, so set up your own SMTP under **Authentication → Emails** before sharing the site widely.
+People sign in with Google, with an email and password, or with an emailed sign-in link.
+
+For Google sign-in, create an OAuth client ID of type **Web application** in Google Cloud Console, add the callback address shown in Supabase under **Authentication → Sign In / Providers → Google** to its **Authorized redirect URIs**, then turn that provider on and paste in the client ID and secret. The secret goes only in Supabase, never in this project.
+
+ New accounts confirm their email first. Supabase's built-in email sender is limited to a few emails an hour, so set up your own SMTP under **Authentication → Emails** before sharing the site widely.
 
 How saving works: changes save to your account a moment after you make them, and other devices pick them up when you return to the tab. Nothing is kept on the device, so if you go offline the app warns you that changes are not saved yet; keep the tab open until they save. If two devices edit at the same moment, the later one is refreshed with the saved copy.
 
@@ -62,7 +66,7 @@ Without this, each saved task with a due date still has a link that opens a pref
 5. Under **Authorized JavaScript origins**, add `https://<your-username>.github.io` (and `http://localhost:3000` for local use).
 6. Paste the client ID in the app under **Settings → Google Calendar**. To build it into your site instead, add a repository variable named `GOOGLE_CLIENT_ID` under **Settings → Secrets and variables → Actions**.
 
-The client ID is public by design. Do not put a client secret anywhere in this project.
+The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
 The app asks for permission to view and edit calendar events. Sign-in lasts about an hour per browser tab. Editing or deleting a task does not change an event already created from it.
 
