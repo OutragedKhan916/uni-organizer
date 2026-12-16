@@ -1,4 +1,4 @@
-# uni-max
+# uni-organizer
 
 A student dashboard for to-dos, homework, courses, grades and GPA, with Google Calendar support and optional account sync. It is a static React app that you can host free on GitHub Pages.
 
@@ -14,9 +14,9 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 
 ## Your data
 
-You must sign in to use uni-max. Your courses, grades, tasks and settings are saved **only in your account** (in Supabase), never on the device, so you can open them on any phone or computer. Each person's data is private to their own account. Use **Settings → Your data → Export backup** if you want your own file copy.
+You must sign in to use uni-organizer. Your courses, grades, tasks and settings are saved **only in your account** (in Supabase), never on the device, so you can open them on any phone or computer. Each person's data is private to their own account. Use **Settings → Your data → Export backup** if you want your own file copy.
 
-If an earlier version saved data in your browser, uni-max offers to import it into your account the first time you sign in.
+If an earlier version saved data in your browser, uni-organizer offers to import it into your account the first time you sign in.
 
 ## Run it locally
 
@@ -37,7 +37,7 @@ Then open http://localhost:3000. `npm test` runs the tests, `npm run typecheck` 
 
 ## Accounts and cloud sync (required)
 
-uni-max stores everything in a free [Supabase](https://supabase.com) project and does not run without one.
+uni-organizer stores everything in a free [Supabase](https://supabase.com) project and does not run without one.
 
 1. Create a Supabase project.
 2. Open **SQL Editor**, paste the contents of [supabase/schema.sql](supabase/schema.sql) and run it. This creates one private row per user, protected by row level security.

@@ -43,7 +43,7 @@ export default function Tasks() {
   ].filter((c) => c.on)
 
   const exportCsv = () =>
-    download('uni-max-tasks.csv', toCsv([
+    download('uni-organizer-tasks.csv', toCsv([
       ['Task', 'Type', 'Course', 'Due', 'Done', 'Notes'],
       ...shown.map((t) => [t.title, t.kind, code(t.courseId), t.due, t.done ? 'yes' : 'no', t.notes]),
     ]), 'text/csv')

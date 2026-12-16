@@ -6,7 +6,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="gate" id="main">
       <div className="gate-card panel">
-        <p className="brand"><img src="./icon.svg" alt="" width="24" height="24" />uni-max</p>
+        <p className="brand"><img src="./icon.svg" alt="" width="24" height="24" />uni-organizer</p>
         <h1>{title}</h1>
         {children}
       </div>
@@ -58,7 +58,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (!sync.configured) {
     return (
       <Page title="Cloud setup needed">
-        <p className="muted">uni-max keeps everything in your account, not on this device, so it needs a Supabase project to run. Follow “Accounts and cloud sync” in the README, then restart the site.</p>
+        <p className="muted">uni-organizer keeps everything in your account, not on this device, so it needs a Supabase project to run. Follow “Accounts and cloud sync” in the README, then restart the site.</p>
       </Page>
     )
   }
@@ -67,7 +67,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
   if (sync.phase === 'signed-out') {
     return (
-      <Page title="Sign in to uni-max">
+      <Page title="Sign in to uni-organizer">
         <p className="muted">Your courses, grades and tasks live in your account, so you can use them on any device.</p>
         <SignInForm />
       </Page>

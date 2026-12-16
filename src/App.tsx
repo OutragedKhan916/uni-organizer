@@ -42,7 +42,7 @@ export default function App() {
     setOpen(false)
     window.scrollTo(0, 0)
     const section = NAV.find(([to]) => to !== '/' && pathname.startsWith(to))?.[1] ?? 'Dashboard'
-    document.title = `${section} · uni-max`
+    document.title = `${section} · uni-organizer`
   }, [pathname])
 
   return (
@@ -53,7 +53,7 @@ export default function App() {
       <header className="sidebar" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
         <Link to="/" className="brand">
           <img src="./icon.svg" alt="" width="24" height="24" />
-          uni-max
+          uni-organizer
         </Link>
         <button className="btn menu-toggle" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
           {open ? 'Close menu' : 'Open menu'}

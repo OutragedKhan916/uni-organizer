@@ -61,9 +61,9 @@ function GpaForm() {
   return (
     <section id="gpa" className="panel section">
       <h2>Earlier credits</h2>
-      <p className="muted">Add what you earned before using uni-max. Leave out courses you add here, so nothing counts twice.</p>
+      <p className="muted">Add what you earned before using uni-organizer. Leave out courses you add here, so nothing counts twice.</p>
       <form onSubmit={submit} noValidate>
-        <div data-invalid={Boolean(errors.priorGpa)}><Field label="GPA before uni-max" type="number" value={form.priorGpa} onChange={(v) => change({ priorGpa: v })} error={errors.priorGpa} submitted={submitted} /></div>
+        <div data-invalid={Boolean(errors.priorGpa)}><Field label="GPA before uni-organizer" type="number" value={form.priorGpa} onChange={(v) => change({ priorGpa: v })} error={errors.priorGpa} submitted={submitted} /></div>
         <div data-invalid={Boolean(errors.priorCredits)}><Field label="Credit hours in that GPA" type="number" value={form.priorCredits} onChange={(v) => change({ priorCredits: v })} error={errors.priorCredits} submitted={submitted} /></div>
         <div data-invalid={Boolean(errors.transfer)}><Field label="Transfer credit hours" type="number" help="Count toward your total hours but not your GPA." value={form.transfer} onChange={(v) => change({ transfer: v })} error={errors.transfer} submitted={submitted} /></div>
         <div className="actions"><button className="btn primary">Save earlier credits</button><SavedNote saved={saved} /></div>
@@ -136,7 +136,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
       setPending({ name: chosen.name, data: parseData(JSON.parse(await chosen.text())) })
       setMessage({ text: '', error: false })
     } catch {
-      setMessage({ text: 'That file could not be imported, so your data is unchanged. Choose a .json backup exported from uni-max.', error: true })
+      setMessage({ text: 'That file could not be imported, so your data is unchanged. Choose a .json backup exported from uni-organizer.', error: true })
     }
   }
   const replace = (next: Data, text: string) => {
@@ -150,7 +150,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
       <h2>Your data</h2>
       <p className="muted">Everything is saved in your account. Export a backup file if you want your own copy.</p>
       <div className="actions">
-        <button className="btn" onClick={() => download(`uni-max-backup-${todayKey()}.json`, JSON.stringify(data, null, 2), 'application/json')}>Export backup</button>
+        <button className="btn" onClick={() => download(`uni-organizer-backup-${todayKey()}.json`, JSON.stringify(data, null, 2), 'application/json')}>Export backup</button>
         <button className="btn" onClick={() => file.current?.click()}>Import backup</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={read} />
       </div>
@@ -168,7 +168,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
       )}
       {erasing && (
         <ConfirmDialog
-          title="Erase all uni-max data?"
+          title="Erase all uni-organizer data?"
           body={`Your courses (${data.courses.length}), tasks (${data.tasks.length}) and settings are removed from your account. This cannot be undone.`}
           action="Erase data" onClose={() => setErasing(false)}
           onConfirm={() => { replace(emptyData(), 'All data erased'); setErasing(false) }} />

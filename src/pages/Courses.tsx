@@ -27,7 +27,7 @@ export default function Courses() {
   const reset = () => { setQuery(''); setSemester(''); setPage(1) }
 
   const exportCsv = () =>
-    download('uni-max-grades.csv', toCsv([
+    download('uni-organizer-grades.csv', toCsv([
       ['Course', 'Name', 'Semester', 'Credits', 'Current %', 'Current grade', 'Best grade', 'Worst grade'],
       ...shown.map((c) => {
         const s = courseStats(c, scale)

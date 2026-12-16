@@ -23,11 +23,11 @@ const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback
 const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {})
 
-/** Turns stored or imported JSON into safe app data. Throws if it is not a uni-max backup. */
+/** Turns stored or imported JSON into safe app data. Throws if it is not a uni-organizer backup. */
 export function parseData(input: unknown): Data {
   const raw = obj(input)
   if (raw.version !== 1 || !Array.isArray(raw.courses) || !Array.isArray(raw.tasks)) {
-    throw new Error('Not a uni-max backup')
+    throw new Error('Not a uni-organizer backup')
   }
   const base = emptyData()
   const s = obj(raw.settings)

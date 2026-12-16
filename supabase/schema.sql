@@ -1,5 +1,5 @@
 -- Run this once in the Supabase dashboard: SQL Editor -> New query -> paste -> Run.
--- One row per user holds their whole uni-max data. Row Level Security means
+-- One row per user holds their whole uni-organizer data. Row Level Security means
 -- a signed-in user can only ever read or change their own row.
 
 create table if not exists public.user_data (
