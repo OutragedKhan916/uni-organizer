@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import CalendarExport from '../components/CalendarExport'
 import { Link } from 'react-router-dom'
 import TaskDrawer from '../components/TaskDrawer'
 import { Drawer, Field, PageHeader, useSlashFocus } from '../components/ui'
+import WeekView, { colored, type Entry } from '../components/WeekView'
 import { addDays, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents, type CalendarEvent } from '../lib/google'
 import { useStore } from '../lib/store'
@@ -9,13 +11,11 @@ import type { Task } from '../lib/types'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const VISIBLE = 3
-const thisMonth = () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-
-type Entry = { id: string; title: string; task?: Task; event?: CalendarEvent }
 
 export default function CalendarPage() {
   const { data } = useStore()
-  const [month, setMonth] = useState(thisMonth)
+  const [view, setView] = useState<'week' | 'month'>('week')
+  const [anchor, setAnchor] = useState(() => new Date())
   const [query, setQuery] = useState('')
   const [show, setShow] = useState('all')
   const [showFilters, setShowFilters] = useState(false)
@@ -24,8 +24,10 @@ export default function CalendarPage() {
   const [dayList, setDayList] = useState('')
   const search = useSlashFocus()
 
-  const start = addDays(month, -month.getDay())
-  const weeks = Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7)
+  const month = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
+  const weekly = view === 'week'
+  const start = weekly ? addDays(anchor, -anchor.getDay()) : addDays(month, -month.getDay())
+  const weeks = weekly ? 1 : Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7)
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i))
   const { events, loading, error, reload, google } = useCalendarEvents(toKey(days[0]), toKey(days[days.length - 1]))
 
@@ -37,22 +39,28 @@ export default function CalendarPage() {
   const visibleEvents = show === 'tasks' ? [] : events.filter((e) => !linked.has(e.id) && matches(e.title))
   const entries = (key: string): Entry[] => [
     ...tasks.filter((t) => t.due === key).map((task) => ({ id: task.id, title: task.title, task })),
-    ...visibleEvents.filter((e) => e.days.includes(key)).map((event) => ({ id: event.id, title: event.title, event })),
+    ...visibleEvents.filter((e) => e.days.includes(key)).map((event, i) => ({ id: `${event.id}:${i}`, title: event.title, event })),
   ]
   const monthPrefix = toKey(month).slice(0, 7)
-  const monthEmpty = !days.some((d) => toKey(d).startsWith(monthPrefix) && entries(toKey(d)).length)
+  const empty = !days.some((d) => (weekly || toKey(d).startsWith(monthPrefix)) && entries(toKey(d)).length)
 
-  const step = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+  const step = (n: number) => setAnchor(weekly ? addDays(anchor, 7 * n) : new Date(month.getFullYear(), month.getMonth() + n, 1))
+  const named = (d: Date) => d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const title = !weekly || days[0].getMonth() === days[days.length - 1].getMonth()
+    ? named(weekly ? days[0] : month)
+    : `${days[0].toLocaleDateString(undefined, { month: 'short' })} – ${days[6].toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`
+  const open = (entry: Entry) => {
+    setDayList('')
+    if (entry.task) setDrawer({ task: entry.task })
+    else setPreview(entry.event ?? null)
+  }
   const reset = () => { setShow('all'); setQuery('') }
   const chip = (entry: Entry) => (
     <button
       key={entry.id}
       className={entry.task ? `entry task${entry.task.done ? ' done' : ''}` : 'entry event'}
-      onClick={() => {
-        setDayList('')
-        if (entry.task) setDrawer({ task: entry.task })
-        else setPreview(entry.event ?? null)
-      }}
+      style={colored(entry.event)}
+      onClick={() => open(entry)}
     >
       <span className="sr-only">{entry.task ? 'Task: ' : 'Google event: '}</span>{entry.title}
     </button>
@@ -60,20 +68,26 @@ export default function CalendarPage() {
 
   return (
     <>
-      <PageHeader title="Calendar" description="Task due dates and your Google Calendar events, by month.">
+      <PageHeader title="Calendar" description="Task due dates and your Google Calendar events, by week or month.">
         <button className="btn primary" onClick={() => setDrawer({ due: todayKey() })}>Create task</button>
       </PageHeader>
 
       <div className="month-bar">
-        <button className="btn" onClick={() => step(-1)} aria-label="Show previous month">‹</button>
-        <h2 aria-live="polite">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-        <button className="btn" onClick={() => step(1)} aria-label="Show next month">›</button>
-        <button className="btn" onClick={() => setMonth(thisMonth())}>Show today</button>
+        <button className="btn" onClick={() => step(-1)} aria-label={`Show previous ${view}`}>‹</button>
+        <h2 aria-live="polite">{title}</h2>
+        <button className="btn" onClick={() => step(1)} aria-label={`Show next ${view}`}>›</button>
+        <button className="btn" onClick={() => setAnchor(new Date())}>Show today</button>
+        <div className="view-toggle" role="group" aria-label="Calendar view">
+          {(['week', 'month'] as const).map((v) => (
+            <button key={v} className="btn" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'week' ? 'Week' : 'Month'}</button>
+          ))}
+        </div>
         {!google.connected && (google.configured
           ? <button className="btn push" onClick={google.connect}>Connect Google Calendar</button>
           : <Link className="btn push" to="/settings">Set up Google Calendar</Link>)}
         {google.connected && <button className="btn push" onClick={reload}>Reload events</button>}
       </div>
+      <CalendarExport />
       <div className="toolbar" ref={search}>
         <Field label="Search calendar" type="search" value={query} onChange={setQuery} placeholder="Press / to search" />
         <button className="btn" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
@@ -88,14 +102,17 @@ export default function CalendarPage() {
       {(show !== 'all' || query) && (
         <div className="chips"><button className="btn quiet" onClick={reset}>Clear all filters</button></div>
       )}
-      {(error || google.error) && <p className="notice error" role="alert">{error || google.error}</p>}
+      {error && <p className="notice error" role="alert">{error}</p>}
       <div className="calendar-key">
       <p className="legend small muted"><span className="key task" /> Task <span className="key event" /> Google event</p>
       <p className="small muted" role="status">
-        {loading ? 'Loading Google events…' : !monthEmpty ? '' : query || show !== 'all' ? 'Nothing matches this month.' : 'Nothing scheduled this month. Select a date to create a task.'}
+        {loading ? 'Loading Google events…' : !empty ? '' : query || show !== 'all' ? `Nothing matches this ${view}.` : `Nothing scheduled this ${view}. Select a date to create a task.`}
       </p>
       </div>
 
+      {weekly ? (
+        <WeekView days={days} entries={entries} chip={chip} onOpen={open} onCreate={(due) => setDrawer({ due })} />
+      ) : (
       <div className="panel calendar" aria-busy={loading}>
         {WEEKDAYS.map((d) => <div key={d} className="weekday">{d}</div>)}
         {days.map((day) => {
@@ -113,6 +130,7 @@ export default function CalendarPage() {
           )
         })}
       </div>
+      )}
 
       {dayList && (
         <Drawer title={formatDay(dayList)} onClose={() => setDayList('')}>

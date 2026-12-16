@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { addDays, fromKey, toKey } from './date'
 import { useStore } from './store'
-import type { Task } from './types'
+import type { Slot } from './office-hours'
+import type { Course, Task } from './types'
 
-const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+// The second scope only lists your calendars and their colours.
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+const CALENDARS = 'https://www.googleapis.com/calendar/v3/users/me/calendarList'
+/** Google's event colours, by the `colorId` an event carries. */
+const EVENT_COLORS: Record<string, string> = {
+  1: '#7986cb', 2: '#33b679', 3: '#8e24aa', 4: '#e67c73', 5: '#f6bf26', 6: '#f4511e',
+  7: '#039be5', 8: '#616161', 9: '#3f51b5', 10: '#0b8043', 11: '#d50000',
+}
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 const EXPIRED = 'Your Google session ended. Connect Google Calendar again.'
 
@@ -116,17 +124,25 @@ async function request(url: string, init: RequestInit = {}) {
   return res.json()
 }
 
-export type CalendarEvent = { id: string; title: string; days: string[]; time: string; link: string }
+export type CalendarEvent = {
+  id: string; title: string; days: string[]; time: string; link: string
+  /** The event's own colour, else its calendar's. */
+  color: string
+  /** Start and end in milliseconds; null for all-day events. */
+  from: number | null
+  to: number | null
+}
 
 export type ApiEvent = {
   id: string
   summary?: string
   htmlLink?: string
+  colorId?: string
   start?: { date?: string; dateTime?: string }
   end?: { date?: string; dateTime?: string }
 }
 
-export function toEvent(e: ApiEvent): CalendarEvent | null {
+export function toEvent(e: ApiEvent, calendarColor = ''): CalendarEvent | null {
   const allDay = e.start?.date
   const start = allDay ? fromKey(allDay) : e.start?.dateTime ? new Date(e.start.dateTime) : null
   if (!start) return null
@@ -145,7 +161,24 @@ export function toEvent(e: ApiEvent): CalendarEvent | null {
     days,
     time: allDay ? 'All day' : start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
     link: e.htmlLink ?? '',
+    color: EVENT_COLORS[e.colorId ?? ''] ?? calendarColor,
+    from: allDay ? null : start.getTime(),
+    to: allDay ? null : new Date(e.end?.dateTime ?? start).getTime(),
   }
+}
+
+type Calendar = { id: string; backgroundColor?: string; selected?: boolean; primary?: boolean }
+
+/** The calendars ticked in Google Calendar. Falls back to the main one if listing is not allowed. */
+async function listCalendars(): Promise<Calendar[]> {
+  try {
+    const body = (await request(CALENDARS)) as { items?: Calendar[] }
+    const shown = (body.items ?? []).filter((c) => c.selected || c.primary)
+    if (shown.length) return shown
+  } catch (e) {
+    if ((e as Error).message === EXPIRED) throw e
+  }
+  return [{ id: 'primary' }]
 }
 
 /** Events between two local days, inclusive. */
@@ -164,23 +197,26 @@ export function useCalendarEvents(from: string, to: string) {
     setState({ events: [], loading: true, error: '' })
     ;(async () => {
       const events: CalendarEvent[] = []
-      let page = ''
-      do {
-        const params = new URLSearchParams({
-          timeMin: fromKey(from).toISOString(),
-          timeMax: addDays(fromKey(to), 1).toISOString(),
-          singleEvents: 'true',
-          orderBy: 'startTime',
-          maxResults: '250',
-          ...(page && { pageToken: page }),
-        })
-        const body = (await request(`${API}?${params}`)) as { items?: ApiEvent[]; nextPageToken?: string }
-        for (const item of body.items ?? []) {
-          const event = toEvent(item)
-          if (event) events.push(event)
-        }
-        page = body.nextPageToken ?? ''
-      } while (page && !cancelled)
+      for (const calendar of await listCalendars()) {
+        let page = ''
+        do {
+          const params = new URLSearchParams({
+            timeMin: fromKey(from).toISOString(),
+            timeMax: addDays(fromKey(to), 1).toISOString(),
+            singleEvents: 'true',
+            orderBy: 'startTime',
+            maxResults: '250',
+            ...(page && { pageToken: page }),
+          })
+          const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events?${params}`
+          const body = (await request(url)) as { items?: ApiEvent[]; nextPageToken?: string }
+          for (const item of body.items ?? []) {
+            const event = toEvent(item, calendar.backgroundColor)
+            if (event) events.push(event)
+          }
+          page = body.nextPageToken ?? ''
+        } while (page && !cancelled)
+      }
       if (!cancelled) setState({ events, loading: false, error: '' })
     })().catch((e: Error) => {
       // A 401 clears the token and re-runs this effect, so do not skip on cancel for that case.
@@ -234,6 +270,41 @@ export async function saveEvent(task: Task): Promise<string> {
     await patch(id)
   }
   return id
+}
+
+const WEEKS = 16
+const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+
+/** A weekly event for one office hours slot, starting at its next day. */
+export function officeEvent(course: Course, slot: Slot, today: Date, timeZone: string) {
+  let first = today
+  while (!slot.days.includes(first.getDay())) first = addDays(first, 1)
+  const at = (time: string) => ({ dateTime: `${toKey(first)}T${time}:00`, timeZone })
+  const details = [
+    ['Instructor', course.instructor], ['Email', course.email], ['Office', course.office],
+    ['Office hours', course.officeHours], ['Class room', course.room], ['Class times', course.schedule], ['Notes', course.notes],
+  ]
+  return {
+    status: 'confirmed',
+    summary: `Office hours: ${course.code}${course.instructor ? ` (${course.instructor})` : ''}`,
+    location: course.office ?? '',
+    description: details.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join('\n'),
+    start: at(slot.start),
+    end: at(slot.end),
+    recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${slot.days.map((d) => BYDAY[d]).join(',')};COUNT=${WEEKS * slot.days.length}`],
+  }
+}
+
+/** Adds or updates the slot's event. The ID is fixed per course and slot, so exporting again does not duplicate. */
+export async function saveOfficeHours(course: Course, slot: Slot, index: number): Promise<void> {
+  const event = officeEvent(course, slot, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const id = `uoh${index}c${course.id.toLowerCase().replace(/[^a-v0-9]/g, '')}`
+  try {
+    await request(API, { method: 'POST', body: JSON.stringify({ ...event, id }) })
+  } catch (e) {
+    if ((e as { status?: number }).status !== 409) throw e
+    await request(`${API}/${id}`, { method: 'PATCH', body: JSON.stringify(event) })
+  }
 }
 
 /** Prefilled Google Calendar page; works without any setup. */

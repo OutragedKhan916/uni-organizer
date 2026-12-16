@@ -8,7 +8,7 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 - Courses with instructor, room, class times and notes
 - Weighted grades per course with current, best-possible and worst-case results
 - GPA page with semester and overall gauges, best and worst cases, and a grading scheme per course
-- Month calendar showing task due dates and your Google Calendar events
+- Week and month calendar showing task due dates and your Google Calendar events in their own colours
 - Tasks with a due date are added to Google Calendar, with a reminder the day before
 - Light and dark mode, usable on phones
 
@@ -68,7 +68,7 @@ Without this, each saved task with a due date still has a link that opens a pref
 
 The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
-The app asks for permission to view and edit calendar events. Sign-in lasts about an hour per browser tab. While connected, tasks with a due date are added to your calendar automatically and later edits update the event. Deleting a task, or removing its due date, leaves the event in your calendar.
+The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. Sign-in lasts about an hour per browser tab. While connected, tasks with a due date are added to your calendar automatically and later edits update the event. Deleting a task, or removing its due date, leaves the event in your calendar.
 
 ## Tech stack
 

@@ -62,6 +62,9 @@ export function parseData(input: unknown): Data {
           : {}),
       })),
       ...(num(c.bonus) ? { bonus: num(c.bonus) } : {}),
+      ...(str(c.office) ? { office: str(c.office) } : {}),
+      ...(str(c.officeHours) ? { officeHours: str(c.officeHours) } : {}),
+      ...(str(c.email) ? { email: str(c.email) } : {}),
     })),
     tasks: raw.tasks.map(obj).map((t): Task => ({
       id: str(t.id) || newId(),

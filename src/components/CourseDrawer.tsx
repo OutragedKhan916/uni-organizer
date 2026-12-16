@@ -59,6 +59,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     const followsGlobal = Boolean(course) && !course!.scheme.length && !form.custom && !isPoints
     const scheme = followsGlobal ? [] : parsed.scheme
     const next: Course = {
+      ...course,
       id: course?.id ?? newId(), code: `${form.subject} ${form.number}`, name: course?.name ?? '', credits,
       semester: termName, instructor: course?.instructor ?? '', room: course?.room ?? '', schedule: course?.schedule ?? '', notes: course?.notes ?? '',
       basis: isPoints ? 'points' : 'percent', totalPoints: isPoints ? totalPoints : 100, scheme,

@@ -19,6 +19,9 @@ export type Course = {
   room: string
   schedule: string
   notes: string
+  office?: string
+  officeHours?: string
+  email?: string
   /** Official letter grade. When set it overrides the calculated grade. */
   finalLetter: string
   /** 'percent': items have a % weight and a % score. 'points': items have points possible and points earned. */

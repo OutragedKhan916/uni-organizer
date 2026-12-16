@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FocusEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Assignments from '../components/Assignments'
 import CourseDrawer from '../components/CourseDrawer'
@@ -16,6 +16,12 @@ const ICONS = {
   edit: 'M12 9a3 3 0 100 6 3 3 0 000-6zM10 3h4l.5 2.5 2.5 1.5 2.500-1 2 3.500-2 1.500v2l2 1.500-2 3.500-2.500-1-2.500 1.500L14 21h-4l-.5-2.500L7 17l-2.500 1-2-3.500 2-1.500v-2l-2-1.500 2-3.500L7 7l2.500-1.500z',
   share: 'M6 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM18 3a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM18 16a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100',
 }
+
+/** The Details tab, typed into directly; each field saves when you leave it. */
+const DETAILS = [
+  ['instructor', 'Instructor'], ['email', 'Email'], ['office', 'Office number'], ['officeHours', 'Office hours'],
+  ['room', 'Room'], ['schedule', 'Class times'], ['notes', 'Notes'],
+] as const
 
 export default function CourseDetail() {
   const { id } = useParams()
@@ -66,11 +72,28 @@ export default function CourseDetail() {
           {tab === 'homework' ? <Homework course={course} /> : (
             <>
               <section className="panel">
-                <dl className="details">
-                  {([['Instructor', course.instructor], ['Room', course.room], ['Class times', course.schedule], ['Notes', course.notes]] as const).map(([label, value]) => (
-                    <div key={label}><dt>{label}</dt><dd>{value || <span className="muted">Not added</span>}</dd></div>
-                  ))}
-                </dl>
+                <div className="details">
+                  {DETAILS.map(([key, label]) => {
+                    const id = `detail-${key}`
+                    const value = course[key] ?? ''
+                    const props = {
+                      id, defaultValue: value, placeholder: key === 'officeHours' ? 'Not added, e.g. Sun, Tue 2:00-3:00 pm' : 'Not added',
+                      onBlur: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                        const next = e.target.value.trim()
+                        if (next !== value) update((d) => ({ ...d, courses: d.courses.map((c) => (c.id === course.id ? { ...c, [key]: next } : c)) }))
+                      },
+                    }
+                    return (
+                      <div key={`${course.id}:${key}:${value}`}>
+                        <label htmlFor={id}>{label}</label>
+                        {key === 'notes' || key === 'officeHours'
+                          ? <textarea rows={key === 'notes' ? 3 : 1} {...props} />
+                          : <input type={key === 'email' ? 'email' : 'text'} {...props} />}
+                        {key === 'email' && value.includes('@') && <a href={`mailto:${value}`}>Send email</a>}
+                      </div>
+                    )
+                  })}
+                </div>
               </section>
               <button className="btn danger-quiet" onClick={() => setDeleting(true)}>Delete course</button>
             </>
