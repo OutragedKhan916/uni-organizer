@@ -474,7 +474,6 @@ body:has(dialog[open]) { overflow: hidden; }
 .course-layout, .course-extras { width: 100%; max-width: 960px; margin-inline: auto; }
 .course-extras { display: flex; flex-direction: column; gap: 16px; }
 .course-extras > .btn { align-self: center; }
-.course-details summary { min-height: 44px; padding: 8px 16px; cursor: pointer; }
 .points td, .points th { text-align: center; }
 .course-bar a[aria-label='Home'] { min-width: 56px; }
 @media (min-width: 1024px) {
@@ -488,3 +487,9 @@ body:has(dialog[open]) { overflow: hidden; }
   .progress .course-row .caption { white-space: normal; }
 }
 @media (max-width: 767px) { .title-row h1, .gpa-title h1 { font-size: 1.75rem; } }
+
+/* Main tabs under the top bar */
+.main-tabs { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; }
+.main-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; padding: 0 16px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
+.main-tabs a[aria-current='page'] { color: var(--accent-text); border-bottom-color: var(--accent); font-weight: 600; }
+.course-tabs { justify-content: center; border-bottom: 0; }

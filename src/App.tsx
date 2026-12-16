@@ -75,6 +75,11 @@ export default function App() {
           </button>
           <Link to="/settings" className="sync-status" role="status" onClick={() => setOpen(false)}>{SAVE_LABEL[sync.save]}</Link>
         </nav>
+        <div className="main-tabs" role="navigation" aria-label="Sections">
+          <Link to="/gpa" aria-current={/^\/(gpa|courses)/.test(pathname) ? 'page' : undefined}>Grades</Link>
+          <NavLink to="/tasks">Tasks</NavLink>
+          <NavLink to="/calendar">Calendar</NavLink>
+        </div>
       </header>
       <main id="main" tabIndex={-1}>
         <div className="page">

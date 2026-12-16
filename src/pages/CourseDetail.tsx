@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Assignments from '../components/Assignments'
 import CourseDrawer from '../components/CourseDrawer'
 import ShareCourse from '../components/ShareCourse'
@@ -10,6 +10,8 @@ import { useStore } from '../lib/store'
 import { byDue } from '../lib/tasks'
 import type { Course, Task } from '../lib/types'
 
+const TABS = [['grades', 'Grades'], ['homework', 'Homework'], ['details', 'Details']]
+
 const ICONS = {
   edit: 'M12 9a3 3 0 100 6 3 3 0 000-6zM10 3h4l.5 2.5 2.5 1.5 2.500-1 2 3.500-2 1.500v2l2 1.500-2 3.500-2.500-1-2.500 1.500L14 21h-4l-.5-2.500L7 17l-2.500 1-2-3.500 2-1.500v-2l-2-1.500 2-3.500L7 7l2.500-1.500z',
   share: 'M6 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM18 3a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM18 16a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100',
@@ -19,9 +21,11 @@ export default function CourseDetail() {
   const { id } = useParams()
   const { data, update } = useStore()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const tab = params.get('tab') ?? 'grades'
   const course = data.courses.find((c) => c.id === id)
 
   if (!course) {
@@ -50,20 +54,29 @@ export default function CourseDetail() {
         <p className="muted small">{[course.name, course.semester, `${course.credits} credits`, course.finalLetter && `Final grade ${course.finalLetter}`].filter(Boolean).join(' · ')}</p>
       </div>
 
-      <Assignments key={course.id} course={course} />
+      <nav className="tabs course-tabs" aria-label="Course sections">
+        {TABS.map(([key, label]) => (
+          <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setParams({ tab: key }, { replace: true })}>{label}</button>
+        ))}
+      </nav>
 
-      <div className="course-extras">
-        <Homework course={course} />
-        <details className="panel course-details">
-          <summary>Course details</summary>
-          <dl className="details">
-            {([['Instructor', course.instructor], ['Room', course.room], ['Class times', course.schedule], ['Notes', course.notes]] as const).map(([label, value]) => (
-              <div key={label}><dt>{label}</dt><dd>{value || <span className="muted">Not added</span>}</dd></div>
-            ))}
-          </dl>
-        </details>
-        <button className="btn danger-quiet" onClick={() => setDeleting(true)}>Delete course</button>
-      </div>
+      {tab === 'grades' && <Assignments key={course.id} course={course} />}
+      {tab !== 'grades' && (
+        <div className="course-extras">
+          {tab === 'homework' ? <Homework course={course} /> : (
+            <>
+              <section className="panel">
+                <dl className="details">
+                  {([['Instructor', course.instructor], ['Room', course.room], ['Class times', course.schedule], ['Notes', course.notes]] as const).map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value || <span className="muted">Not added</span>}</dd></div>
+                  ))}
+                </dl>
+              </section>
+              <button className="btn danger-quiet" onClick={() => setDeleting(true)}>Delete course</button>
+            </>
+          )}
+        </div>
+      )}
 
       {editing && <CourseDrawer course={course} onClose={() => setEditing(false)} />}
       {sharing && <ShareCourse course={course} onClose={() => setSharing(false)} />}
