@@ -31,6 +31,7 @@ Light and dark are set by `data-theme` on the root. The first visit follows the 
 | `EmptyState` | No content | Title, one sentence, an action |
 | `PageHeader` | Page title and primary action | One per page |
 | `Pagination` | Lists | Always shown |
+| `Assignments` | Course grade table: edit in place, drag or arrow keys to reorder, experiment mode that never saves |
 | `TaskTable` | Tasks on the Tasks and course pages | Checkbox completes, title opens the drawer |
 
 ## Page patterns
@@ -39,8 +40,8 @@ Light and dark are set by `data-theme` on the root. The first visit follows the 
 | --- | --- |
 | Today | Dashboard (read-only) |
 
-| Tasks | List |
-| Courses | GPA progress for one semester, then a list of all courses |
+| Tasks, Courses | List |
+| GPA | Dashboard for one semester |
 | Course | Detail with Grades, Homework and Details tabs |
 | Calendar | Month calendar |
 | Settings | Settings |

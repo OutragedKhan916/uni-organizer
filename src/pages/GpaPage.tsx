@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CourseDrawer from '../components/CourseDrawer'
-import { Drawer, EmptyState, Field, focusFirstError, useDraft } from '../components/ui'
+import { Drawer, EmptyState, Field, focusFirstError, Modal, useDraft } from '../components/ui'
 import { courseStats, formatGpa, semesterProgress, semesterRank, type Outcome } from '../lib/gpa'
 import { useStore } from '../lib/store'
 import type { Course } from '../lib/types'
@@ -9,13 +9,13 @@ import type { Course } from '../lib/types'
 /** Three decimals, dropping trailing zeros down to one: 3.7, 3.617 */
 const precise = (value: number | null) => (value === null ? '—' : value.toFixed(3).replace(/0{1,2}$/, ''))
 
-/** GPA results for one semester, shown at the top of the Courses page. */
-export default function GpaSection() {
+export default function GpaPage() {
   const { data } = useStore()
   const { scale, priorGpa, priorCredits, currentSemester, transferCredits = 0 } = data.settings
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [about, setAbout] = useState(false)
   const semester = params.get('semester') || currentSemester
   const semesters = [...new Set([currentSemester, semester, ...data.courses.map((c) => c.semester)])]
     .sort((a, b) => semesterRank(b) - semesterRank(a))
@@ -26,14 +26,12 @@ export default function GpaSection() {
   return (
     <>
       <div className="gpa-title">
-        <h2>GPA progress</h2>
-        <details>
-          <summary>How to read this</summary>
-          <p className="muted small">
-            Current uses the scores you have so far. Best case assumes full marks on everything left, and worst case assumes zero.
-            The line under a course shows how much of it is graded. A warning sign means its letter can still change.
-          </p>
-        </details>
+        <div className="title-row">
+          <h1>GPA Progress</h1>
+          <button className="icon-btn tip" data-tip="About GPA calculations" aria-label="About GPA calculations" onClick={() => setAbout(true)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01" /></svg>
+          </button>
+        </div>
         {semesters.length > 1 && (
           <Field label="Semester" value={semester} options={semesters.map((s): [string, string] => [s, s])}
             onChange={(s) => setParams(s === currentSemester ? {} : { semester: s }, { replace: true })} />
@@ -48,6 +46,7 @@ export default function GpaSection() {
               <ul className="course-rows">
                 {courses.map((c) => <li key={c.id}><CourseRow course={c} /></li>)}
               </ul>
+              <div className="actions"><button className="btn" onClick={() => setAdding(true)}>Add course</button></div>
             </>
           ) : (
             <div className="panel">
@@ -87,6 +86,16 @@ export default function GpaSection() {
       </div>
 
       {adding && <CourseDrawer semester={semester} onClose={() => setAdding(false)} />}
+      {about && (
+        <Modal title="About GPA calculations" onClose={() => setAbout(false)}>
+          <p className="muted">Current uses the scores you have so far. Best case assumes full marks on everything left, and worst case assumes zero. The line under a course shows how much of it is graded. A warning sign means its letter can still change.</p>
+          <p className="muted">These are the points for each grade in courses without their own scheme.</p>
+          <table className="points">
+            <thead><tr><th scope="col">Grade</th><th scope="col">GPA points</th></tr></thead>
+            <tbody>{scale.map((g) => <tr key={g.letter}><th scope="row">{g.letter}</th><td>{g.points.toFixed(1)}</td></tr>)}</tbody>
+          </table>
+        </Modal>
+      )}
       {editing && <EarlierDrawer onClose={() => setEditing(false)} />}
     </>
   )

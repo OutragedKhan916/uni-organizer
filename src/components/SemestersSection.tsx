@@ -25,7 +25,7 @@ export default function SemestersSection() {
       ...d,
       settings: { ...d.settings, currentSemester: name, semesters: [...new Set([...(d.settings.semesters ?? []), d.settings.currentSemester, name])] },
     }))
-    navigate('/courses')
+    navigate('/gpa')
   }
   const add = (e: FormEvent) => {
     e.preventDefault()
