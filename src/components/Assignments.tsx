@@ -164,7 +164,7 @@ export default function Assignments({ course }: { course: Course }) {
                 {list.map((a) => (
                   <tr key={a.id} data-row={a.id}>
                     <td className="tool">
-                      <button className="icon-btn handle tip" data-tip="Reorder (drag or arrow keys)" aria-label={`Reorder ${a.name || 'item'}`} onPointerDown={drag(a.id)} onKeyDown={nudge(a)}>
+                      <button className="icon-btn handle tip" data-tip={`Reorder ${a.name || 'item'} (↑ ↓)`} aria-label={`Reorder ${a.name || 'item'}`} onPointerDown={drag(a.id)} onKeyDown={nudge(a)}>
                         <Icon name="grip" />
                       </button>
                     </td>
@@ -188,7 +188,7 @@ export default function Assignments({ course }: { course: Course }) {
                     </td>
                     <td className="narrow">{gradeCell(a)}</td>
                     <td className="tool">
-                      <button className="icon-btn delete tip tip-left" data-tip="Delete" aria-label={`Delete ${a.name || 'item'}`}
+                      <button className="icon-btn delete tip tip-left" data-tip={`Delete ${a.name || 'item'}`} aria-label={`Delete ${a.name || 'item'}`}
                         onClick={() => (a.name || a.score !== null || a.items ? setDeleting(a) : setList((items) => items.filter((x) => x.id !== a.id)))}>
                         <Icon name="trash" />
                       </button>
@@ -216,7 +216,7 @@ export default function Assignments({ course }: { course: Course }) {
           <p className="sr-only" role="status">{moved}</p>
           {!list.length && (
             <EmptyState title="No graded items yet" body="Add exams, quizzes and homework with their weights from the syllabus.">
-              <span className="muted small">Start with one of the buttons below.</span>
+              <button className="btn primary" onClick={addRow}>Add assignment</button>
             </EmptyState>
           )}
           <div className="add-row">

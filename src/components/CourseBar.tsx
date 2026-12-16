@@ -14,7 +14,7 @@ export default function CourseBar() {
 
   return (
     <nav className="course-bar" aria-label={`${semester} courses`}>
-      <Link className="fixed" to="/" aria-label="Home" aria-current={pathname === '/' ? 'page' : undefined}>
+      <Link className="fixed home tip" to="/" data-tip="Go to Dashboard" aria-label="Go to Dashboard" aria-current={pathname === '/' ? 'page' : undefined}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg>
       </Link>
       <Link className="fixed" to={gpaLink} aria-current={pathname === '/gpa' ? 'page' : undefined}>GPA</Link>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { EmptyState, PageHeader } from '../components/ui'
+import { EmptyState, PageHeader, useDelayed } from '../components/ui'
 import { addDays, dueLabel, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents } from '../lib/google'
 import { courseStats, formatGpa, formatPercent, gpa } from '../lib/gpa'
@@ -12,6 +12,7 @@ export default function Today() {
   const today = todayKey()
   const week = toKey(addDays(new Date(), 7))
   const { events, loading, error, reload, google } = useCalendarEvents(today, week)
+  const slow = useDelayed(loading)
 
   const semester = courses.filter((c) => c.semester === settings.currentSemester)
   const term = gpa(semester, settings.scale, 'current')
@@ -60,7 +61,9 @@ export default function Today() {
       <div className="dash">
         <section className="panel dash-wide" aria-labelledby="due-chart">
           <h2 id="due-chart" className="dash-title">Due in the next 14 days</h2>
-          <ol className="bars">
+          {busiest === 0 ? (
+            <EmptyState title="Nothing due soon" body="Give tasks a due date to see your busiest days."><Link className="btn" to="/tasks?new">Create task</Link></EmptyState>
+          ) : <ol className="bars">
             {days.map((d) => (
               <li key={d.key} title={`${formatDay(d.key)}: ${d.count} due`}>
                 <span className="bar-track">
@@ -70,7 +73,7 @@ export default function Today() {
                 <span className="sr-only">{formatDay(d.key)}: {d.count} due</span>
               </li>
             ))}
-          </ol>
+          </ol>}
         </section>
 
         <section className="panel dash-narrow" aria-labelledby="by-course">
@@ -84,7 +87,7 @@ export default function Today() {
                 </li>
               ))}
             </ul>
-          ) : <p className="muted small pad">No open tasks.</p>}
+          ) : <EmptyState title="No open tasks" body="Create a task to see your workload by course."><Link className="btn" to="/tasks?new">Create task</Link></EmptyState>}
         </section>
 
         <dl className="dash-tiles">
@@ -123,7 +126,7 @@ export default function Today() {
                 </li>
               ))}
             </ol>
-          ) : <p className="muted small pad">No courses this semester.</p>}
+          ) : <EmptyState title="No courses this semester" body="Add a course to compare your grades."><Link className="btn" to="/courses?new">Add course</Link></EmptyState>}
         </section>
 
         <section className="panel dash-half" aria-labelledby="next-tasks">
@@ -152,7 +155,7 @@ export default function Today() {
                 : <Link className="btn" to="/settings">Set up Google Calendar</Link>}
             </EmptyState>
           ) : loading ? (
-            <div className="skeleton" role="status"><span className="sr-only">Loading events</span><i /><i /><i /></div>
+            !slow ? null : <div className="skeleton" role="status"><span className="sr-only">Loading events</span><i /><i /><i /></div>
           ) : error ? (
             <div className="empty"><p className="field-error" role="alert">{error}</p><button className="btn" onClick={reload}>Reload events</button></div>
           ) : events.length ? (

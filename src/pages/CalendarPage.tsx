@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import TaskDrawer from '../components/TaskDrawer'
-import { Drawer, Field, PageHeader, useSlashFocus } from '../components/ui'
+import { Drawer, Field, PageHeader, useSlashFocus, useDelayed } from '../components/ui'
 import { addDays, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents, type CalendarEvent } from '../lib/google'
 import { useStore } from '../lib/store'
@@ -28,6 +28,7 @@ export default function CalendarPage() {
   const weeks = Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7)
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i))
   const { events, loading, error, reload, google } = useCalendarEvents(toKey(days[0]), toKey(days[days.length - 1]))
+  const slow = useDelayed(loading)
 
   const needle = query.trim().toLowerCase()
   const matches = (title: string) => !needle || title.toLowerCase().includes(needle)
@@ -92,7 +93,9 @@ export default function CalendarPage() {
       <div className="calendar-key">
       <p className="legend small muted"><span className="key task" /> Task <span className="key event" /> Google event</p>
       <p className="small muted" role="status">
-        {loading ? 'Loading Google events…' : !monthEmpty ? '' : query || show !== 'all' ? 'Nothing matches this month.' : 'Nothing scheduled this month. Select a date to create a task.'}
+        {loading ? (slow ? 'Loading Google events…' : '') : !monthEmpty ? '' : query || show !== 'all' ? 'Nothing matches this month.' : (
+          <><strong>Nothing scheduled this month.</strong> Add a due date to plan your work. <button className="row-link" onClick={() => setDrawer({ due: toKey(month) })}>Create task</button></>
+        )}
       </p>
       </div>
 

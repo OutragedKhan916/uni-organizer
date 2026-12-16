@@ -48,7 +48,12 @@ export default function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>
         Skip to content
       </a>
-      <header className="topbar" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <header className="topbar" onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return
+        setOpen(false)
+        // The focused item is about to be hidden, so hand focus back to the button that opened the menu.
+        e.currentTarget.querySelector<HTMLElement>('.menu-toggle')?.focus()
+      }}>
         <Link to="/settings" className="term">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" /></svg>
           {data.settings.currentSemester}
@@ -57,7 +62,7 @@ export default function App() {
           <img src="./icon.svg" alt="" width="24" height="24" />
           uni-organizer
         </Link>
-        <button className="btn quiet menu-toggle" aria-expanded={open} aria-controls="nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+        <button className="btn quiet menu-toggle tip tip-left" data-tip={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5a3 3 0 100 6 3 3 0 000-6zM6.5 18.5c1-2.5 3-3.5 5.500-3.500s4.500 1 5.500 3.500" /></svg>
           <span className="who">{sync.email.split('@')[0]}</span>
         </button>

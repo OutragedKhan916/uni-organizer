@@ -28,7 +28,7 @@ export default function GpaPage() {
       <div className="gpa-title">
         <div className="title-row">
           <h1>GPA Progress</h1>
-          <button className="icon-btn tip" data-tip="About GPA calculations" aria-label="About GPA calculations" onClick={() => setAbout(true)}>
+          <button className="icon-btn tip" data-tip="Show GPA help" aria-label="Show GPA help" onClick={() => setAbout(true)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8v.01" /></svg>
           </button>
         </div>
