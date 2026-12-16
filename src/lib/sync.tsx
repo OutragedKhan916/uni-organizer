@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { forgetGoogle } from './google'
 import { supabase } from './supabase'
 import { emptyData, parseData, useStore } from './store'
 import { hasContent, hashOf } from './sync-rules'
@@ -242,7 +243,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect() } })
     return { error: error?.message ?? '' }
   }
-  const signOut = async () => { await supabase!.auth.signOut() }
+  const signOut = async () => { forgetGoogle(); await supabase!.auth.signOut() }
 
   const finish = async (initial: Data, clearOld: boolean) => {
     try {

@@ -771,3 +771,4 @@ div.details a { grid-column: 3; white-space: nowrap; }
 .week-event { position: absolute; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; margin-left: 2px; padding: 2px 6px; border: 0; border-left: 4px solid var(--event); border-radius: var(--radius); background: var(--event-soft); color: var(--text); font: inherit; font-size: var(--meta); line-height: 1.4; text-align: left; cursor: pointer; }
 .week-event strong { font-weight: 600; }
 @media (max-width: 767px) { .week .week-allday .entry { display: block; } }
+.month-bar .refresh { width: 44px; height: 44px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); }

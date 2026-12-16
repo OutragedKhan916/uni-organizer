@@ -68,7 +68,7 @@ Without this, each saved task with a due date still has a link that opens a pref
 
 The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
-The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. Sign-in lasts about an hour per browser tab. While connected, tasks with a due date are added to your calendar automatically and later edits update the event. Deleting a task, or removing its due date, leaves the event in your calendar.
+The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, tasks with a due date are added to your calendar automatically and later edits update the event. Deleting a task, or removing its due date, leaves the event in your calendar.
 
 ## Tech stack
 

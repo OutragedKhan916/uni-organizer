@@ -73,7 +73,7 @@ export default function App() {
         <div className="page">
           {sync.save === 'offline' && <p className="notice error" role="alert">You are offline, so your latest changes are not saved yet. Keep this tab open until they save.</p>}
           {sync.notice && <p className="notice" role="status">{sync.notice}</p>}
-          <CalendarSync prompt={['/', '/tasks', '/calendar'].includes(pathname)} />
+          <CalendarSync prompt={['/', '/tasks'].includes(pathname)} />
           <Routes>
             <Route path="/" element={<Today />} />
             <Route path="/tasks" element={<Tasks />} />

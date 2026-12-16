@@ -35,17 +35,34 @@ declare global {
   }
 }
 
-// The access token lives only in memory: it is gone on reload and expires after about an hour.
-let token: Token | null = null
+// The access token is kept on this device so a reload stays connected, until Google expires it
+// (about an hour) or the person signs out. Renewing it needs a click.
+const KEY = 'google-token'
+function savedToken(): Token | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Token | null
+    return saved && saved.expires > Date.now() ? saved : null
+  } catch {
+    return null
+  }
+}
+let token: Token | null = savedToken()
 const listeners = new Set<() => void>()
 function setToken(next: Token | null) {
   token = next
+  try {
+    if (next) localStorage.setItem(KEY, JSON.stringify(next))
+    else localStorage.removeItem(KEY)
+  } catch { /* storage unavailable: connected until reload */ }
   listeners.forEach((l) => l())
 }
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => void listeners.delete(l)
 }
+
+/** Signing out of the app also drops the calendar connection on this device. */
+export const forgetGoogle = () => setToken(null)
 
 let script: Promise<void> | null = null
 function loadScript() {

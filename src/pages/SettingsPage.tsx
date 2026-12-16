@@ -89,7 +89,7 @@ function GoogleForm() {
   return (
     <section id="google" className="panel section">
       <h2>Google Calendar</h2>
-      <p className="muted">Shows your primary calendar and adds tasks to it. Google sign-in lasts about an hour per tab.</p>
+      <p className="muted">Shows your primary calendar and adds tasks to it. It stays connected for about an hour, even if you reload, then needs one click to reconnect.</p>
       <details>
         <summary>Show setup steps</summary>
         <ol>

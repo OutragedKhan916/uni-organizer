@@ -82,10 +82,13 @@ export default function CalendarPage() {
             <button key={v} className="btn" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'week' ? 'Week' : 'Month'}</button>
           ))}
         </div>
-        {!google.connected && (google.configured
-          ? <button className="btn push" onClick={google.connect}>Connect Google Calendar</button>
-          : <Link className="btn push" to="/settings">Set up Google Calendar</Link>)}
-        {google.connected && <button className="btn push" onClick={reload}>Reload events</button>}
+        {google.configured ? (
+          // Reloads Google events; when Google's session has ended, this same press renews it.
+          <button className="icon-btn refresh push tip tip-left" data-tip="Refresh calendar" aria-label="Refresh calendar" disabled={loading}
+            onClick={google.connected ? reload : google.connect}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.4-5.7M20 4v5h-5" /></svg>
+          </button>
+        ) : <Link className="btn push" to="/settings">Set up Google Calendar</Link>}
       </div>
       <CalendarExport />
       <div className="toolbar" ref={search}>
