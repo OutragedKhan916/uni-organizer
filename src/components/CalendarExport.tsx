@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { eventKey, saveEvent, saveOfficeHours, useGoogle } from '../lib/google'
+import { IMPORT_PLACEHOLDER } from '../lib/import-schedule'
 import { parseOfficeHours } from '../lib/office-hours'
 import { useStore } from '../lib/store'
 
@@ -66,6 +67,7 @@ export default function CalendarExport() {
         <button className="btn" disabled={Boolean(busy)} onClick={() => press('office')}>
           {busy === 'office' ? 'Exporting office hours…' : 'Export office hours'}
         </button>
+        <button className="btn" onClick={() => setMessage({ text: IMPORT_PLACEHOLDER, error: false })}>Import schedule</button>
       </div>
       {google.error && <p className="notice error" role="alert">{google.error}</p>}
       {message.text && <p className={message.error ? 'notice error' : 'notice'} role="status">{message.text}</p>}
