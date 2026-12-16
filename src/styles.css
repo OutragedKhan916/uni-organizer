@@ -1,6 +1,6 @@
 /* Tokens — documented in DESIGN.md */
 :root {
-  --bg: #e9edf6; --surface: #ffffff; --surface-2: #f1f3f9;
+  --bg: #e6eaf4; --surface: #ffffff; --surface-2: #f3f1f6;
   --text: #2b1f26; --muted: #6b5a64;
   --line: rgb(95 59 77 / 0.16); --control-line: #8a7a83;
   --accent: #5f3b4d; --accent-strong: #472b3a; --accent-soft: #efe4ea; --on-accent: #ffffff; --accent-text: #5f3b4d;
@@ -22,7 +22,7 @@
   color-scheme: dark;
 }
 :root {
-  --radius: 8px; --radius-small: 4px;
+  --radius: 8px; --radius-small: 4px; --radius-card: 16px; --pill: 999px;
   --body: 1rem; --secondary: 0.875rem; --meta: 0.75rem;
   --fast: 150ms; --enter: 200ms;
   --vp-wide: 1120px;
@@ -161,7 +161,7 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 
 /* GPA progress */
 .gpa-title { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.gpa-title h1 { font-size: 2.5rem; font-weight: 400; color: var(--accent-text); }
+.gpa-title h2 { font-size: 2.5rem; font-weight: 400; color: var(--accent-text); }
 .gpa-title details { max-width: 65ch; }
 .gpa-title summary { min-height: 44px; padding: 8px; cursor: pointer; color: var(--accent-text); font-size: var(--secondary); }
 .gpa-title .field { text-align: left; min-width: 240px; }
@@ -199,10 +199,10 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 .stat-wrap { display: flex; flex-direction: column; gap: 8px; }
 .stat-wrap .btn { align-self: flex-end; }
 .course-bar { position: sticky; bottom: 0; z-index: 1; display: flex; overflow-x: auto; background: var(--surface); border-top: 1px solid var(--line); }
-.course-bar a { flex: 1 0 auto; min-width: 96px; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); color: var(--accent-text); text-decoration: none; white-space: nowrap; }
+.course-bar a { flex: 0 1 200px; min-width: 112px; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); color: var(--accent-text); text-decoration: none; white-space: nowrap; }
 .course-bar a.fixed { flex: 0 0 auto; min-width: 72px; }
 .course-bar a:hover { background: var(--surface-2); }
-.course-bar a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.course-bar a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .course-bar a:focus-visible { outline-offset: -4px; }
 
 /* Course gauges */
@@ -216,7 +216,7 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 .gauge-cutoff span { margin-left: 8px; min-width: 20px; height: 20px; padding: 0 4px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--accent-text); border-radius: 10px; background: var(--surface); color: var(--accent-text); font-size: var(--meta); }
 .course-gauge .gauge-mark span { font-size: 1.125rem; white-space: nowrap; }
 .gauge-complete { padding: 8px; border-top: 1px solid var(--line); background: linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat; text-align: center; font-size: var(--secondary); }
-.course-layout { display: grid; grid-template-columns: minmax(0, 1fr) 176px 224px; gap: 24px; align-items: start; }
+.course-layout { display: grid; grid-template-columns: minmax(0, 1fr) 176px 224px; gap: 24px; justify-content: center; align-items: start; }
 .assignments, .needed { overflow: hidden; }
 .card-head { padding: 8px 16px; border-bottom: 1px solid var(--line); text-align: center; }
 .assignments th, .assignments td { padding-inline: 12px; }
@@ -355,7 +355,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Narrow */
 @media (max-width: 767px) {
   .progress { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .gpa-title h1 { font-size: 1.75rem; }
+  .gpa-title h2 { font-size: 1.75rem; }
   .gauges { gap: 16px; }
   .gauge { width: auto; flex: 1; min-width: 0; }
   .course-row { grid-template-columns: repeat(4, minmax(0, 1fr)) 40px; }
@@ -370,6 +370,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .sidebar .menu-toggle { display: inline-flex; }
   .sidebar nav { display: none; width: 100%; }
   .sidebar nav.open { display: flex; }
+  .sidebar .account { display: none; }
+  .sidebar nav.open ~ .account { display: flex; width: 100%; }
   .page { padding: 24px 16px 48px; }
   .tiles.three { grid-template-columns: minmax(0, 1fr); }
   .details > div { grid-template-columns: minmax(0, 1fr); }
@@ -422,3 +424,155 @@ body:has(dialog[open]) { overflow: hidden; }
 .weighted-sample > span { display: flex; justify-content: space-between; gap: 8px; }
 .later { margin-right: auto; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 479px) { .weighted-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Plum card headers */
+.card-head, .band-head, .gauge-frame h2 { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Assignment table */
+.card-head.toolbar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; }
+.head-btn, .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
+.head-btn[aria-pressed='true'] { background: var(--on-accent); color: var(--accent); }
+.card-head :focus-visible { outline-color: var(--on-accent); }
+.switch { display: flex; border: 1px solid var(--on-accent); border-radius: var(--radius); overflow: hidden; }
+.switch button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--meta); font-weight: 600; cursor: pointer; }
+.switch button[aria-pressed='true'] { background: var(--on-accent); color: var(--accent); }
+.assignments th, .assignments td { padding: 4px; }
+.assignments .name { min-width: 96px; }
+.assignments .narrow { width: 88px; }
+.assignments .tool { width: 44px; }
+.assignments td { position: relative; }
+/* Floats over the cell so rows below do not move. */
+.assignments .field-error { position: absolute; right: 4px; bottom: 0; z-index: 1; padding: 0 4px; border-radius: var(--radius-small); background: var(--surface); font-size: var(--meta); white-space: nowrap; }
+.tip { position: relative; }
+.tip:hover::after, .tip:focus-visible::after { content: attr(data-tip); position: absolute; left: 100%; top: 50%; transform: translateY(-50%); z-index: 2; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font-size: var(--meta); font-weight: 400; white-space: nowrap; pointer-events: none; }
+.tip-left:hover::after, .tip-left:focus-visible::after { left: auto; right: 100%; }
+.cell { min-width: 56px; border-color: transparent; background: transparent; padding: 8px; }
+.cell.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cell:hover { border-color: var(--line); }
+.cell:focus { border-color: var(--control-line); background: var(--surface); }
+.cell[aria-invalid='true'] { border-color: var(--danger); }
+.assignments td > .row-link { min-height: 44px; padding: 0 8px; }
+.icon-btn { color: var(--muted); }
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn.delete:hover { color: var(--danger); }
+.handle { cursor: grab; touch-action: none; }
+.handle:active { cursor: grabbing; }
+.add-row { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.add-row button { min-height: 48px; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: var(--secondary); cursor: pointer; }
+.add-row button + button { border-left: 1px solid var(--line); }
+.add-row button:hover { background: var(--surface-2); }
+.graded-note { padding: 8px 16px; border-top: 1px solid var(--line); text-align: center; }
+.trial { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+.grade-table { max-height: 288px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.grade-table td { width: 128px; padding: 4px; }
+@media (max-width: 479px) {
+  .field-row.three { grid-template-columns: minmax(0, 1fr); }
+  .assignments .narrow { width: 64px; }
+}
+
+/* Page titles and layout as a gradebook: centred title, cards in a row */
+.title-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.title-row h1, .gpa-title h1 { font-size: 2.5rem; font-weight: 400; color: var(--accent-text); }
+.title-row .icon-btn { color: var(--accent-text); }
+.course-title { text-align: center; }
+.course-layout, .course-extras { width: 100%; max-width: 960px; margin-inline: auto; }
+.course-extras { display: flex; flex-direction: column; gap: 16px; }
+.course-extras > .btn { align-self: center; }
+.points td, .points th { text-align: center; }
+.course-bar a.home { min-width: 56px; padding: 0; }
+@media (min-width: 1024px) {
+  .progress { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); gap: 24px; }
+  .progress > :first-child { grid-column: auto; }
+  .progress .gauges { gap: 16px; }
+  .progress .gauge { width: 112px; }
+  .progress .gauge-plot { height: 320px; }
+  .progress .gauge-mark span { font-size: 1.25rem; }
+  .progress .course-row { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 40px; }
+  .progress .course-row .caption { white-space: normal; }
+}
+@media (max-width: 767px) { .title-row h1, .gpa-title h1 { font-size: 1.75rem; } }
+
+.course-tabs { justify-content: center; border-bottom: 0; }
+.title-row .tip:hover::after, .title-row .tip:focus-visible::after { left: auto; right: 0; top: 100%; transform: none; }
+/* Keep the scrollbar space when a dialog locks scrolling, so the page does not jump sideways. */
+html { scrollbar-gutter: stable; }
+
+
+/* Rounded only where the gradebook recording is: grade cards, header bands, gauges, the grade switch and flask. */
+.assignments, .needed { border-radius: var(--radius-card); }
+.band-head, .switch, .toolbar-head .head-btn { border-radius: var(--pill); }
+
+@media (max-width: 479px) {
+  .tabs { gap: 4px; }
+  .tabs button { padding: 0 10px; }
+  .course-bar a { min-width: 80px; padding: 0 10px; }
+  .course-bar a.fixed { min-width: 48px; }
+  .course-bar a.home { min-width: 44px; padding: 0; }
+  .assignments th, .assignments td { padding: 4px 1px; }
+  .assignments .name, .assignments .primary-cell { min-width: 56px; }
+  .assignments .narrow { width: 48px; }
+  .assignments .cell { min-width: 40px; padding: 8px 2px; }
+  .assignments td > .row-link { padding: 0 2px; }
+  .assignments th { font-size: var(--meta); }
+}
+
+/* Left bar: semester under the name, account at the foot */
+.sidebar .term { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius); color: var(--accent-text); text-decoration: none; }
+.sidebar .term:hover { background: var(--surface-2); }
+.sidebar .term[aria-current] { background: var(--accent); color: var(--on-accent); }
+.sidebar .account { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.sidebar .account p { padding: 0 12px; font-size: var(--meta); color: var(--muted); overflow-wrap: anywhere; }
+.sidebar .account .sync-status { margin: 0; }
+.sidebar .account .theme-toggle { margin: 0; }
+.export-row { justify-content: center; }
+
+/* Main menu: GPA, one card per course, then an add card */
+.home-cards { position: relative; display: flex; gap: 24px; overflow-x: auto; padding: 8px 4px 16px; align-items: stretch; }
+.home-cards > ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+.home-cards > :first-child { margin-left: auto; }
+.home-cards > :last-child { margin-right: auto; }
+.home-cards a { display: block; text-decoration: none; }
+.home-cards li { width: 176px; }
+.home-cards .gauge-frame h2 { white-space: nowrap; }
+.home-gpa { flex: none; }
+.home-gpa .gauge { width: 112px; }
+.home-gpa .gauge-plot { height: 408px; }
+.home-gpa figcaption { display: none; }
+.add-card { flex: none; width: 112px; align-self: stretch; display: flex; flex-direction: column; align-items: center; padding: 0; border: 1px solid var(--control-line); border-radius: var(--radius-card); background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.add-card span:first-child { width: 100%; padding: 8px; border-bottom: 1px solid var(--control-line); }
+.add-card i { margin: auto; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--control-line); border-radius: 50%; font-style: normal; font-size: 1.75rem; }
+.add-card:hover { background: var(--surface-2); }
+.welcome { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 0; text-align: center; }
+
+/* Semesters page: one card each, with a plum delete square */
+.semesters-page { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.semesters-page .semesters { width: min(480px, 100%); gap: 24px; }
+.semesters-page .semesters li { padding: 0; gap: 0; min-height: 88px; align-items: stretch; box-shadow: var(--shadow); }
+.semesters-page .semesters .open { align-items: center; text-align: center; border: 0; box-shadow: none; }
+.semesters-page .semesters strong { font-size: 1.25rem; }
+.trash { flex: none; width: 72px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0 var(--radius) var(--radius) 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.trash:hover { background: var(--accent-strong); }
+
+@media (max-width: 767px) {
+  .home-cards { gap: 12px; }
+  .home-cards > ul { gap: 12px; }
+  .home-cards li { width: 144px; }
+}
+
+@media (max-width: 767px) {
+  .sidebar .account { display: none; }
+  .sidebar nav.open ~ .account { display: flex; width: 100%; }
+}
+/* As in the recording, row tools appear on the row in use. Touch screens always show them. */
+@media (hover: hover) {
+  .assignments tbody .icon-btn { opacity: 0; }
+  .assignments tbody tr:hover .icon-btn, .assignments tbody tr:focus-within .icon-btn { opacity: 1; }
+}
+/* Keep the grade captions whole beside the sidebar. */
+@media (min-width: 1024px) {
+  .progress .course-row { grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)) 32px; }
+  .progress .course-row > span { padding-inline: 1px; overflow-wrap: normal; }
+  .progress .course-row .big { font-size: 1.125rem; }
+  .progress .course-row .caption { font-size: 0.625rem; }
+}

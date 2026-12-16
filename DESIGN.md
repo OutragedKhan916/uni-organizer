@@ -45,3 +45,7 @@ Light and dark are set by `data-theme` on the root. The first visit follows the 
 | Settings | Settings |
 
 Breakpoints: narrow below 768 px, medium below 1024 px, wide above.
+
+## Grades layout
+
+Two bars: the sidebar on the left (semester, sections, account) and the course bar along the bottom (home, GPA, one tab per course). `/courses` is the grades home, a row of gauges. Cards with `--radius-card` and pill header bands follow the gradebook recording.

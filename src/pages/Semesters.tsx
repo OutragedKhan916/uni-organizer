@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatGpa, gpa, semesterRank } from '../lib/gpa'
 import { useStore } from '../lib/store'
-import { ConfirmDialog, Field } from './ui'
+import { ConfirmDialog, Field } from '../components/ui'
 
 const SEASONS = ['Spring', 'Summer', 'Fall', 'Winter']
+const EMOJI: Record<string, string> = { Spring: '🌷', Summer: '☀️', Fall: '🍁', Winter: '❄️' }
 
-export default function SemestersSection() {
+export default function Semesters() {
   const { data, update } = useStore()
   const { settings, courses } = data
   const navigate = useNavigate()
@@ -25,7 +26,7 @@ export default function SemestersSection() {
       ...d,
       settings: { ...d.settings, currentSemester: name, semesters: [...new Set([...(d.settings.semesters ?? []), d.settings.currentSemester, name])] },
     }))
-    navigate('/gpa')
+    navigate('/courses')
   }
   const add = (e: FormEvent) => {
     e.preventDefault()
@@ -46,9 +47,11 @@ export default function SemestersSection() {
   }
 
   return (
-    <section id="semesters" className="panel section">
-      <h2>Semesters</h2>
-      <p className="muted">Open a semester to manage its grades.</p>
+    <div className="semesters-page">
+      <div className="gpa-title">
+        <h1>Your Semesters</h1>
+        <p className="muted">Click a semester to manage its grades!</p>
+      </div>
       <ul className="semesters">
         {names.map((name) => {
           const inTerm = courses.filter((c) => c.semester === name)
@@ -57,10 +60,14 @@ export default function SemestersSection() {
           return (
             <li key={name} className="panel">
               <button className="open" onClick={() => open(name)}>
-                <strong>{name}{current && ' · Current'}</strong>
-                <span className="muted small">{inTerm.length} {inTerm.length === 1 ? 'course' : 'courses'} · GPA {formatGpa(result)}</span>
+                <strong>{name} <span aria-hidden="true">{EMOJI[name.split(' ')[0]]}</span></strong>
+                <span className="muted small">{current && 'Current · '}{inTerm.length} {inTerm.length === 1 ? 'course' : 'courses'} · GPA {formatGpa(result)}</span>
               </button>
-              {!current && <button className="btn danger-quiet" onClick={() => setDeleting(name)} aria-label={`Delete ${name}`}>Delete</button>}
+              {!current && (
+                <button className="trash tip tip-left" data-tip={`Delete ${name}`} onClick={() => setDeleting(name)} aria-label={`Delete ${name}`}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+                </button>
+              )}
             </li>
           )
         })}
@@ -81,6 +88,6 @@ export default function SemestersSection() {
           onConfirm={() => remove(deleting)}
         />
       )}
-    </section>
+    </div>
   )
 }

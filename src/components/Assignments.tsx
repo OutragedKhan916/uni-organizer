@@ -1,0 +1,336 @@
+import { useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { moveTo, showScore, storeScore, type View } from '../lib/course-edit'
+import { categoryAverage, courseStats, formatPercent } from '../lib/gpa'
+import { newId, upsert, useStore } from '../lib/store'
+import type { Assessment, Course } from '../lib/types'
+import CourseGauge from './CourseGauge'
+import { ConfirmDialog, EmptyState, Field, focusFirstError, Modal, useDraft } from './ui'
+
+/** The parts of a course the table edits. */
+type Grades = Pick<Course, 'assessments' | 'bonus'>
+
+const ICONS = {
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  flask: 'M9 3h6M10 3v6l-5 10h14l-5-10V3M8 15h8',
+}
+const Icon = ({ name }: { name: keyof typeof ICONS }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'grip' ? 3 : 1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={ICONS[name]} />
+  </svg>
+)
+
+/** Edited in place: Enter or leaving the field saves, Escape restores. `onSave` returns an error message, or ''. */
+function Cell({ value, label, onSave, numeric, placeholder, autoFocus }: {
+  value: string; label: string; onSave: (text: string) => string; numeric?: boolean; placeholder?: string; autoFocus?: boolean
+}) {
+  const [text, setText] = useState(value)
+  const [error, setError] = useState('')
+  const commit = () => { if (text.trim() !== value) setError(onSave(text.trim())) }
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') commit()
+    if (e.key === 'Escape') { setText(value); setError('') }
+  }
+  return (
+    <>
+      <input
+        className={numeric ? 'cell num' : 'cell'} value={text} inputMode={numeric ? 'decimal' : undefined} placeholder={placeholder ?? '—'}
+        aria-label={label} aria-invalid={Boolean(error) || undefined} autoFocus={autoFocus}
+        onChange={(e) => { setText(e.target.value); setError('') }} onFocus={() => setError('')} onBlur={commit} onKeyDown={onKey}
+      />
+      {error && <span className="field-error" role="alert">{error}</span>}
+    </>
+  )
+}
+
+/** A number from 0 to `max`, null for blank, undefined for anything else. */
+const parseUpTo = (text: string, max: number): number | null | undefined => {
+  if (!text) return null
+  const n = Number(text)
+  return n >= 0 && n <= max ? n : undefined
+}
+
+export default function Assignments({ course }: { course: Course }) {
+  const { data, update } = useStore()
+  // A copy to play with. It lives only here, so leaving the page throws it away.
+  const [trial, setTrial] = useState<Grades | null>(null)
+  const [view, setView] = useState<View>(course.basis === 'points' ? 'pts' : 'pct')
+  const [category, setCategory] = useState<{ item?: Assessment } | null>(null)
+  const [deleting, setDeleting] = useState<Assessment | null>(null)
+  const [fresh, setFresh] = useState('')
+  const [moved, setMoved] = useState('')
+
+  const shown: Course = trial ? { ...course, ...trial } : course
+  const stats = courseStats(shown, data.settings.scale)
+  const pts = course.basis === 'points'
+  const maxWeight = pts ? course.totalPoints : 100
+  const list = shown.assessments
+
+  const change = (next: (now: Grades) => Partial<Grades>) => {
+    if (trial) setTrial((now) => now && { ...now, ...next(now) })
+    else update((d) => ({ ...d, courses: d.courses.map((c) => (c.id === course.id ? { ...c, ...next(c) } : c)) }))
+  }
+  const setList = (next: (items: Assessment[]) => Assessment[]) => change((now) => ({ assessments: next(now.assessments) }))
+  const patch = (a: Assessment, fields: Partial<Assessment>) => setList((items) => items.map((x) => (x.id === a.id ? { ...x, ...fields } : x)))
+
+  const addRow = () => {
+    const id = newId()
+    setFresh(id)
+    setList((items) => [...items, { id, name: '', weight: 0, score: null }])
+  }
+
+  // Window listeners rather than pointer capture, which is lost when React moves the row.
+  const drag = (id: string) => (e: ReactPointerEvent) => {
+    e.preventDefault()
+    const onMove = (move: PointerEvent) => {
+      const over = document.elementFromPoint(move.clientX, move.clientY)?.closest<HTMLElement>('tr[data-row]')?.dataset.row
+      if (over && over !== id) setList((items) => moveTo(items, id, over))
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+  }
+  const nudge = (a: Assessment) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    const over = list[list.indexOf(a) + (e.key === 'ArrowUp' ? -1 : 1)]
+    if (!over) return
+    setList((items) => moveTo(items, a.id, over.id))
+    setMoved(`${a.name || 'Item'} moved to position ${list.indexOf(over) + 1}`)
+    const handle = e.currentTarget
+    requestAnimationFrame(() => handle.focus())
+  }
+
+  const gradeCell = (a: Assessment) => {
+    const name = a.name || 'this item'
+    if (a.items) {
+      const average = categoryAverage(a.items, a.drop)
+      const value = average === null ? null : view === 'pts' ? Math.round(average * a.weight) / 100 : average
+      return (
+        <button className="row-link num" onClick={() => setCategory({ item: a })} aria-label={`Edit grades for ${name}`}>
+          {value === null ? 'Add grades' : view === 'pts' ? value : formatPercent(value)}
+        </button>
+      )
+    }
+    const value = showScore(a.score, a.weight, pts, view)
+    const max = view === 'pct' ? 200 : a.weight > 0 ? a.weight * 2 : 100000
+    return (
+      <Cell key={`${value}:${view}:${Boolean(trial)}`} numeric value={value === null ? '' : String(value)}
+        label={`Grade for ${name}, ${view === 'pts' ? 'points' : 'percent'}`}
+        onSave={(text) => {
+          const n = parseUpTo(text, max)
+          if (n === undefined) return `Use 0–${max}`
+          patch(a, { score: storeScore(n, a.weight, pts, view) })
+          return ''
+        }} />
+    )
+  }
+
+  return (
+    <>
+      {trial && (
+        <div className="notice trial" role="status">
+          <span>You’re experimenting. Your changes won’t be saved.</span>
+          <button className="btn" onClick={() => setTrial(null)}>Stop experimenting</button>
+        </div>
+      )}
+      {stats.totalWeight > 100 && (
+        <p className="notice error" role="alert">Weights add up to {stats.totalWeight}%, so projections are off. Edit the {pts ? 'points' : 'weights'} until they fit.</p>
+      )}
+      <div className="course-layout">
+        <section className="panel assignments">
+          <div className="card-head toolbar-head">
+            <button className="head-btn tip" aria-pressed={Boolean(trial)} data-tip="Experiment with grades" aria-label="Experiment with grades"
+              onClick={() => setTrial(trial ? null : { assessments: course.assessments, bonus: course.bonus })}>
+              <Icon name="flask" />
+            </button>
+            <h2>Assignments</h2>
+            <div className="switch" role="group" aria-label="Show grades as">
+              {([['pct', '%'], ['pts', 'PTS']] as const).map(([key, text]) => (
+                <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{text}</button>
+              ))}
+            </div>
+          </div>
+          <div className="table-scroll">
+            <table>
+              <caption className="sr-only">Graded items. Drag a handle, or focus it and use the arrow keys, to reorder.</caption>
+              <thead><tr><th><span className="sr-only">Reorder</span></th><th scope="col">Name</th><th scope="col">{pts ? 'Points' : 'Weight'}</th><th scope="col">Grade</th><th><span className="sr-only">Delete</span></th></tr></thead>
+              <tbody>
+                {list.map((a) => (
+                  <tr key={a.id} data-row={a.id}>
+                    <td className="tool">
+                      <button className="icon-btn handle tip" data-tip={`Reorder ${a.name || 'item'} (↑ ↓)`} aria-label={`Reorder ${a.name || 'item'}`} onPointerDown={drag(a.id)} onKeyDown={nudge(a)}>
+                        <Icon name="grip" />
+                      </button>
+                    </td>
+                    <td className="name">
+                      <Cell key={`${a.name}:${Boolean(trial)}`} value={a.name} label="Item name" placeholder="Assignment name" autoFocus={a.id === fresh}
+                        onSave={(text) => { if (!text) return 'Enter a name'; patch(a, { name: text }); return '' }} />
+                      {a.items && (
+                        <button className="row-link small" onClick={() => setCategory({ item: a })}>
+                          {a.items.length} grades{a.drop ? `, lowest ${a.drop} dropped` : ''}
+                        </button>
+                      )}
+                    </td>
+                    <td className="narrow">
+                      <Cell key={`${a.weight}:${Boolean(trial)}`} numeric value={String(a.weight)} label={`${pts ? 'Points possible' : 'Weight'} for ${a.name || 'item'}`}
+                        onSave={(text) => {
+                          const n = parseUpTo(text, maxWeight)
+                          if (n === null || n === undefined) return `Use 0–${maxWeight}`
+                          patch(a, { weight: n })
+                          return ''
+                        }} />
+                    </td>
+                    <td className="narrow">{gradeCell(a)}</td>
+                    <td className="tool">
+                      <button className="icon-btn delete tip tip-left" data-tip={`Delete ${a.name || 'item'}`} aria-label={`Delete ${a.name || 'item'}`}
+                        onClick={() => (a.name || a.score !== null || a.items ? setDeleting(a) : setList((items) => items.filter((x) => x.id !== a.id)))}>
+                        <Icon name="trash" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <td />
+                  <th scope="row">Bonus</th>
+                  <td className="muted small">Extra {pts ? 'points' : '%'}</td>
+                  <td className="narrow">
+                    <Cell key={`${shown.bonus ?? ''}:${Boolean(trial)}`} numeric value={shown.bonus ? String(shown.bonus) : ''} label={`Bonus ${pts ? 'points' : 'percent'} for ${course.code}`}
+                      onSave={(text) => {
+                        const n = parseUpTo(text, maxWeight)
+                        if (n === undefined) return `Use 0–${maxWeight}`
+                        change(() => ({ bonus: n ?? 0 }))
+                        return ''
+                      }} />
+                  </td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="sr-only" role="status">{moved}</p>
+          {!list.length && (
+            <EmptyState title="No graded items yet" body="Add exams, quizzes and homework with their weights from the syllabus.">
+              <button className="btn primary" onClick={addRow}>Add assignment</button>
+            </EmptyState>
+          )}
+          <div className="add-row">
+            <button onClick={addRow}>Add assignment</button>
+            <button onClick={() => setCategory({})}>Add category</button>
+          </div>
+          <p className="muted small graded-note">{stats.gradedWeight}% of the course graded · {stats.totalWeight}% listed</p>
+        </section>
+
+        <CourseGauge course={shown} title="Progress" />
+
+        <section className="panel needed">
+          <h2 className="card-head">What do I need?</h2>
+          {stats.needed.length ? (
+            <>
+              <p className="muted small">Remaining grades must average:</p>
+              <ul>
+                {stats.needed.map((n) => (
+                  <li key={n.letter}>
+                    <span className="value">{n.percent <= 0 ? 'Secured' : n.percent > 100 ? 'Out of reach' : formatPercent(Math.ceil(n.percent * 10) / 10)}</span>
+                    <span className="muted"> for {n.letter}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="muted small">{course.finalLetter ? `Your final grade is ${course.finalLetter}.` : 'Everything is graded.'}</p>
+          )}
+        </section>
+      </div>
+
+      {category && (
+        <CategoryModal draftKey={`category:${course.id}:${trial ? 'trial:' : ''}${category.item ? JSON.stringify(category.item) : 'new'}`} item={category.item} maxWeight={maxWeight} unit={pts ? 'Points possible' : 'Weight (% of course)'}
+          onClose={() => setCategory(null)} onSave={(next) => { setList((items) => upsert(items, next)); setCategory(null) }} />
+      )}
+      {deleting && (
+        <ConfirmDialog title={`Delete graded item “${deleting.name || 'Unnamed'}”?`} action="Delete item"
+          body={trial ? 'It is removed from this experiment only.' : 'Its weight and grades are removed. This cannot be undone.'}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => { setList((items) => items.filter((x) => x.id !== deleting.id)); setDeleting(null) }} />
+      )}
+    </>
+  )
+}
+
+function CategoryModal({ draftKey, item, maxWeight, unit, onSave, onClose }: {
+  draftKey: string; item?: Assessment; maxWeight: number; unit: string; onSave: (item: Assessment) => void; onClose: () => void
+}) {
+  // Closing keeps what was typed; saving or discarding clears it.
+  const [form, set, clear] = useDraft(draftKey, {
+    name: item?.name ?? '', weight: item ? String(item.weight) : '', count: String(item?.items?.length ?? 5), drop: String(item?.drop ?? 0),
+    grades: (item?.items ?? []).map((n) => (n === null ? '' : String(n))),
+  })
+  const { name, weight, count, drop, grades } = form
+  const [submitted, setSubmitted] = useState(false)
+  // Grade boxes that were left and not focused again: their errors show before saving.
+  const [left, setLeft] = useState<number[]>([])
+
+  const total = Number(count)
+  const validCount = Number.isInteger(total) && total >= 1 && total <= 50
+  const rows = Array.from({ length: validCount ? total : 0 }, (_, i) => grades[i] ?? '')
+  const parsed = rows.map((g) => parseUpTo(g.trim(), 200))
+  const dropped = Number(drop)
+  const errors = {
+    name: name.trim() ? '' : 'Enter a name, such as Homework.',
+    weight: weight.trim() && Number(weight) >= 0 && Number(weight) <= maxWeight ? '' : `Enter a number from 0 to ${maxWeight}.`,
+    count: validCount ? '' : 'Enter how many grades, from 1 to 50.',
+    drop: Number.isInteger(dropped) && dropped >= 0 && dropped < (validCount ? total : 50) ? '' : 'Drop fewer grades than the category has.',
+    grades: parsed.includes(undefined) ? 'Use grades from 0 to 200, or leave them empty.' : '',
+  }
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setSubmitted(true)
+    if (Object.values(errors).some(Boolean)) return focusFirstError(e.currentTarget)
+    clear()
+    onSave({ id: item?.id ?? newId(), name: name.trim(), weight: Number(weight), score: null, items: parsed.map((n) => n ?? null), drop: dropped })
+  }
+  const label = name.trim() || 'Grade'
+  return (
+    <Modal title={item ? `Editing “${item.name}” category` : 'New category'} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div data-invalid={Boolean(errors.name)}><Field label="Category name" autoFocus value={name} onChange={(v) => set({ name: v })} error={errors.name} submitted={submitted} /></div>
+        <div className="field-row three">
+          <div data-invalid={Boolean(errors.weight)}><Field label={unit} type="number" value={weight} onChange={(v) => set({ weight: v })} error={errors.weight} submitted={submitted} /></div>
+          <div data-invalid={Boolean(errors.count)}><Field label="Number of grades" type="number" value={count} onChange={(v) => set({ count: v })} error={errors.count} submitted={submitted} /></div>
+          <div data-invalid={Boolean(errors.drop)}><Field label="Drop lowest" type="number" value={drop} onChange={(v) => set({ drop: v })} error={errors.drop} submitted={submitted} /></div>
+        </div>
+        {!errors.weight && validCount && total > dropped && (
+          <p className="help">Each counted grade is worth {Number((Number(weight) / (total - dropped)).toFixed(2))}{unit.startsWith('Weight') ? '% of the course' : ' points'}.</p>
+        )}
+        <div className="grade-table" data-invalid={Boolean(errors.grades)}>
+          <table>
+            <thead><tr><th scope="col">Assignment</th><th scope="col">Grade (%)</th></tr></thead>
+            <tbody>
+              {rows.map((grade, i) => (
+                <tr key={i}>
+                  <th scope="row">{label} {i + 1}</th>
+                  <td>
+                    <input className="cell num" value={grade} inputMode="decimal" placeholder="—" aria-label={`${label} ${i + 1}, percent`}
+                      aria-invalid={((submitted || left.includes(i)) && parsed[i] === undefined) || undefined}
+                      onBlur={() => setLeft((now) => [...now, i])} onFocus={() => setLeft((now) => now.filter((x) => x !== i))}
+                      onChange={(e) => set({ grades: rows.map((g, j) => (j === i ? e.target.value : g)) })} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {errors.grades && (submitted || left.some((i) => parsed[i] === undefined)) && <p className="field-error" role="alert">{errors.grades}</p>}
+        <div className="actions end">
+          <button type="button" className="btn" onClick={() => { clear(); onClose() }}>Discard changes</button>
+          <button type="submit" className="btn primary">{item ? 'Save grades' : 'Add category'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

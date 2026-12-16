@@ -211,6 +211,17 @@ export function useSlashFocus() {
   return ref
 }
 
+/** True once `busy` has lasted long enough to be worth showing, so quick work never flashes a loader. */
+export function useDelayed(busy: boolean, ms = 100) {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!busy) return
+    const timer = setTimeout(() => setLate(true), ms)
+    return () => { clearTimeout(timer); setLate(false) }
+  }, [busy, ms])
+  return busy && late
+}
+
 export function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement('a')

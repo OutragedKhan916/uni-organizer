@@ -1,13 +1,12 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import AccountSection from '../components/AccountSection'
-import SemestersSection from '../components/SemestersSection'
 import { ConfirmDialog, download, Field, focusFirstError, PageHeader, useDraft } from '../components/ui'
 import { todayKey } from '../lib/date'
 import { useGoogle } from '../lib/google'
 import { emptyData, parseData, useStore } from '../lib/store'
 import type { Data } from '../lib/types'
 
-const SECTIONS = [['account', 'Account'], ['semesters', 'Semesters'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
+const SECTIONS = [['account', 'Account'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
 export default function SettingsPage() {
@@ -15,14 +14,13 @@ export default function SettingsPage() {
   const [revision, setRevision] = useState(0)
   return (
     <>
-      <PageHeader title="Settings" description="Account, semesters, earlier credits, Google Calendar and backups." />
+      <PageHeader title="Settings" description="Account, earlier credits, Google Calendar and backups." />
       <div className="settings">
         <nav aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => <button key={id} onClick={() => jump(id)}>{label}</button>)}
         </nav>
         <div className="settings-body">
           <AccountSection />
-          <SemestersSection />
           <GpaForm key={`gpa${revision}`} />
           <GoogleForm key={`google${revision}`} />
           <DataSection onReplace={() => setRevision((r) => r + 1)} />
