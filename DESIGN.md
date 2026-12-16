@@ -38,7 +38,7 @@ Light and dark are set by `data-theme` on the root. The first visit follows the 
 
 | Route | Pattern |
 | --- | --- |
-| Today | Dashboard (read-only) |
+| Main menu | Dashboard (read-only), with section links above it |
 
 | Tasks, Courses | List |
 | GPA | Dashboard for one semester |

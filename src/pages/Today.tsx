@@ -3,6 +3,7 @@ import { EmptyState, PageHeader, useDelayed } from '../components/ui'
 import { addDays, dueLabel, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents } from '../lib/google'
 import { courseStats, formatGpa, formatPercent, gpa } from '../lib/gpa'
+import { NAV } from '../lib/nav'
 import { useStore } from '../lib/store'
 import { byDue } from '../lib/tasks'
 
@@ -47,9 +48,26 @@ export default function Today() {
 
   const maxGpa = Math.max(1, ...settings.scale.map((g) => g.points))
 
+  const notes: Record<string, string> = {
+    '/tasks': open.length ? `${open.length} open` : 'Nothing open',
+    '/courses': `${semester.length} this semester`,
+    '/gpa': total.gpa === null ? 'No grades yet' : `${formatGpa(total.gpa)} cumulative`,
+    '/calendar': dueSoon ? `${dueSoon} due this week` : 'Nothing due this week',
+    '/settings': settings.currentSemester,
+  }
+
   return (
     <>
-      <PageHeader title="Dashboard" description={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <PageHeader title="Main menu" description={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <nav className="main-menu" aria-label="Sections of uni-organizer">
+        {NAV.filter(([to]) => to !== '/').map(([to, label, icon]) => (
+          <Link key={to} to={to} className="panel">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
+            <strong>{label}</strong>
+            <span className="muted small">{notes[to]}</span>
+          </Link>
+        ))}
+      </nav>
       {!courses.length && !tasks.length && (
         <section className="panel">
           <EmptyState title="Set up your semester" body="Add your courses to track grades and GPA, then add the work that is due.">

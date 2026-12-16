@@ -201,7 +201,7 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 .course-bar a { flex: 0 1 200px; min-width: 112px; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-right: 1px solid var(--line); color: var(--accent-text); text-decoration: none; white-space: nowrap; }
 .course-bar a.fixed { flex: 0 0 auto; min-width: 72px; }
 .course-bar a:hover { background: var(--surface-2); }
-.course-bar a[aria-current='page'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.course-bar a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .course-bar a:focus-visible { outline-offset: -4px; }
 
 /* Course gauges */
@@ -497,3 +497,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .title-row .tip:hover::after, .title-row .tip:focus-visible::after { left: auto; right: 0; top: 100%; transform: none; }
 /* Keep the scrollbar space when a dialog locks scrolling, so the page does not jump sideways. */
 html { scrollbar-gutter: stable; }
+
+.main-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.main-menu a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 12px; color: var(--text); text-align: center; text-decoration: none; }
+.main-menu svg { color: var(--accent-text); }
+.main-menu a:hover { background: var(--surface-2); }
+@media (max-width: 479px) { .main-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } .main-menu a:last-child:nth-child(odd) { grid-column: 1 / -1; } }
