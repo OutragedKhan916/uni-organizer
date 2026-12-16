@@ -5,6 +5,7 @@ import CourseGauge from '../components/CourseGauge'
 import { download, EmptyState, Field, PageHeader, Pagination, toCsv, useSlashFocus } from '../components/ui'
 import { courseStats, semesterRank } from '../lib/gpa'
 import { useStore } from '../lib/store'
+import GpaSection from './GpaPage'
 
 const SIZE = 12
 export default function Courses() {
@@ -16,6 +17,10 @@ export default function Courses() {
   const [showFilters, setShowFilters] = useState(false)
   const [page, setPage] = useState(1)
   const search = useSlashFocus()
+  // Opening or closing the new-course drawer must not forget the semester shown in the GPA section.
+  const viewed = params.get('semester')
+  const keep: Record<string, string> = viewed ? { semester: viewed } : {}
+  const add = () => setParams({ ...keep, new: '' })
 
   const semesters = [...new Set(data.courses.map((c) => c.semester))].sort((a, b) => semesterRank(b) - semesterRank(a))
   const needle = query.trim().toLowerCase()
@@ -37,10 +42,14 @@ export default function Courses() {
 
   return (
     <>
-      <PageHeader title="Courses" description="Your courses and their grades. Open GPA for semester and overall results.">
-        <button className="btn primary" onClick={() => setParams({ new: '' })}>Add course</button>
+      <PageHeader title="Courses" description="Your GPA, courses and grades.">
+        <button className="btn primary" onClick={add}>Add course</button>
       </PageHeader>
 
+      <GpaSection />
+
+      {data.courses.length > 0 && <>
+      <h2>All courses</h2>
       <div className="toolbar" ref={search}>
         <Field label="Search courses" type="search" value={query} onChange={(v) => { setQuery(v); setPage(1) }} placeholder="Press / to search" />
         <button className="btn" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
@@ -74,20 +83,15 @@ export default function Courses() {
         </ul>
       ) : (
         <section className="panel">
-        {data.courses.length ? (
           <EmptyState title="No matching courses" body="Nothing matches this search and filter.">
             <button className="btn" onClick={reset}>Clear all filters</button>
           </EmptyState>
-        ) : (
-          <EmptyState title="Your courses go here" body="Add a course to record scores and see your GPA update.">
-            <button className="btn primary" onClick={() => setParams({ new: '' })}>Add your first course</button>
-          </EmptyState>
-        )}
         </section>
       )}
       <Pagination page={current} pages={pages} onPage={setPage} />
+      </>}
 
-      {params.has('new') && <CourseDrawer semester={semester || undefined} onClose={() => setParams({}, { replace: true })} />}
+      {params.has('new') && <CourseDrawer semester={semester || viewed || undefined} onClose={() => setParams(keep, { replace: true })} />}
     </>
   )
 }

@@ -11,7 +11,7 @@ Tokens live at the top of [src/styles.css](src/styles.css). Shared components li
 | Lines | `--line`, `--control-line` | Panel hairlines, control borders |
 | Accent | `--accent`, `--accent-strong`, `--accent-soft`, `--accent-text` | Actions, links, focus, selection, tasks |
 | Danger | `--danger`, `--danger-soft` | Errors, overdue, destructive actions |
-| GPA | `--accent`, `--accent-text`, `--hatch` | GPA page and the course bar reuse the accent; `--hatch` is the striped plot fill |
+| GPA | `--accent`, `--accent-text`, `--hatch` | GPA section and the course bar reuse the accent; `--hatch` is the striped plot fill |
 | Event | `--event`, `--event-soft` | Google events only (also rounded, so colour is not the only cue) |
 | Type | 16 / 14 / 12 px; weights 400, 500, 600 | Body, secondary, meta |
 | Spacing | Multiples of 4 and 8 px | |
@@ -38,8 +38,9 @@ Light and dark are set by `data-theme` on the root. The first visit follows the 
 | Route | Pattern |
 | --- | --- |
 | Today | Dashboard (read-only) |
-| GPA | `--accent`, `--accent-text`, `--hatch` | GPA page and the course bar reuse the accent; `--hatch` is the striped plot fill |
-| Tasks, Courses | List |
+
+| Tasks | List |
+| Courses | GPA progress for one semester, then a list of all courses |
 | Course | Detail with Grades, Homework and Details tabs |
 | Calendar | Month calendar |
 | Settings | Settings |

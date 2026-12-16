@@ -8,7 +8,6 @@ import { useStore } from './lib/store'
 import CalendarPage from './pages/CalendarPage'
 import CourseDetail from './pages/CourseDetail'
 import Courses from './pages/Courses'
-import GpaPage from './pages/GpaPage'
 import SettingsPage from './pages/SettingsPage'
 import Tasks from './pages/Tasks'
 import Today from './pages/Today'
@@ -18,7 +17,6 @@ const NAV = [
   ['/', 'Dashboard', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
   ['/tasks', 'Tasks', 'M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2'],
   ['/courses', 'Courses', 'M4 5h7v15H4zM13 5h7v15h-7z'],
-  ['/gpa', 'GPA', 'M4 20V11M10 20V4M16 20v-6M3 20h18'],
   ['/calendar', 'Calendar', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
   ['/settings', 'Settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5h4v4h-4zM6 15h4v4H6z'],
 ]
@@ -27,7 +25,7 @@ export default function App() {
   const { data } = useStore()
   const sync = useSync()
   const semester = data.courses.filter((c) => c.semester === data.settings.currentSemester)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [open, setOpen] = useState(false)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 
@@ -93,7 +91,7 @@ export default function App() {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:id" element={<CourseDetail />} />
-            <Route path="/gpa" element={<GpaPage />} />
+            <Route path="/gpa" element={<Navigate to={{ pathname: '/courses', search }} replace />} />
             <Route path="/semesters" element={<Navigate to="/settings" replace />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/settings" element={<SettingsPage />} />

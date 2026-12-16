@@ -9,7 +9,8 @@ import type { Course } from '../lib/types'
 /** Three decimals, dropping trailing zeros down to one: 3.7, 3.617 */
 const precise = (value: number | null) => (value === null ? '—' : value.toFixed(3).replace(/0{1,2}$/, ''))
 
-export default function GpaPage() {
+/** GPA results for one semester, shown at the top of the Courses page. */
+export default function GpaSection() {
   const { data } = useStore()
   const { scale, priorGpa, priorCredits, currentSemester, transferCredits = 0 } = data.settings
   const [params, setParams] = useSearchParams()
@@ -25,7 +26,7 @@ export default function GpaPage() {
   return (
     <>
       <div className="gpa-title">
-        <h1>GPA progress</h1>
+        <h2>GPA progress</h2>
         <details>
           <summary>How to read this</summary>
           <p className="muted small">
@@ -47,7 +48,6 @@ export default function GpaPage() {
               <ul className="course-rows">
                 {courses.map((c) => <li key={c.id}><CourseRow course={c} /></li>)}
               </ul>
-              <div className="actions"><button className="btn" onClick={() => setAdding(true)}>Add course</button></div>
             </>
           ) : (
             <div className="panel">

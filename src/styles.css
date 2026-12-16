@@ -161,7 +161,7 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 
 /* GPA progress */
 .gpa-title { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.gpa-title h1 { font-size: 2.5rem; font-weight: 400; color: var(--accent-text); }
+.gpa-title h2 { font-size: 2.5rem; font-weight: 400; color: var(--accent-text); }
 .gpa-title details { max-width: 65ch; }
 .gpa-title summary { min-height: 44px; padding: 8px; cursor: pointer; color: var(--accent-text); font-size: var(--secondary); }
 .gpa-title .field { text-align: left; min-width: 240px; }
@@ -355,7 +355,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Narrow */
 @media (max-width: 767px) {
   .progress { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .gpa-title h1 { font-size: 1.75rem; }
+  .gpa-title h2 { font-size: 1.75rem; }
   .gauges { gap: 16px; }
   .gauge { width: auto; flex: 1; min-width: 0; }
   .course-row { grid-template-columns: repeat(4, minmax(0, 1fr)) 40px; }
