@@ -21,6 +21,20 @@
   --shadow: 0 2px 16px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
+/* Colour themes chosen in Settings. Plum is the default in the tokens above. */
+:root[data-accent='ocean'] { --accent: #1f4f8b; --accent-strong: #163b69; --accent-soft: #e1ebf7; --accent-text: #1f4f8b; --line: color-mix(in srgb, #1f4f8b 16%, transparent); --hatch: color-mix(in srgb, #1f4f8b 16%, transparent); }
+:root[data-theme='dark'][data-accent='ocean'] { --accent: #9cc4f0; --accent-strong: #c3dcf7; --accent-soft: #21385a; --on-accent: #0b1c33; --accent-text: #c3dcf7; --line: rgb(243 236 241 / 0.14); --hatch: color-mix(in srgb, #c3dcf7 14%, transparent); }
+:root[data-accent='forest'] { --accent: #2f5d46; --accent-strong: #224534; --accent-soft: #e2efe7; --accent-text: #2f5d46; --line: color-mix(in srgb, #2f5d46 16%, transparent); --hatch: color-mix(in srgb, #2f5d46 16%, transparent); }
+:root[data-theme='dark'][data-accent='forest'] { --accent: #9fd3b4; --accent-strong: #c4e6d1; --accent-soft: #23432f; --on-accent: #0c2416; --accent-text: #c4e6d1; --line: rgb(243 236 241 / 0.14); --hatch: color-mix(in srgb, #c4e6d1 14%, transparent); }
+:root[data-accent='teal'] { --accent: #155e63; --accent-strong: #0e464a; --accent-soft: #dcefef; --accent-text: #155e63; --line: color-mix(in srgb, #155e63 16%, transparent); --hatch: color-mix(in srgb, #155e63 16%, transparent); }
+:root[data-theme='dark'][data-accent='teal'] { --accent: #8fd6d9; --accent-strong: #bce8ea; --accent-soft: #17404a; --on-accent: #05262a; --accent-text: #bce8ea; --line: rgb(243 236 241 / 0.14); --hatch: color-mix(in srgb, #bce8ea 14%, transparent); }
+:root[data-accent='rose'] { --accent: #8e2f4f; --accent-strong: #6c223b; --accent-soft: #f7e3ea; --accent-text: #8e2f4f; --line: color-mix(in srgb, #8e2f4f 16%, transparent); --hatch: color-mix(in srgb, #8e2f4f 16%, transparent); }
+:root[data-theme='dark'][data-accent='rose'] { --accent: #f0a8bd; --accent-strong: #f7cbd8; --accent-soft: #4e2330; --on-accent: #2e0d18; --accent-text: #f7cbd8; --line: rgb(243 236 241 / 0.14); --hatch: color-mix(in srgb, #f7cbd8 14%, transparent); }
+:root[data-accent='graphite'] { --accent: #3a3f4b; --accent-strong: #272b34; --accent-soft: #e8e9ee; --accent-text: #3a3f4b; --line: color-mix(in srgb, #3a3f4b 16%, transparent); --hatch: color-mix(in srgb, #3a3f4b 16%, transparent); }
+:root[data-theme='dark'][data-accent='graphite'] { --accent: #c3c8d4; --accent-strong: #dfe2ea; --accent-soft: #343946; --on-accent: #161922; --accent-text: #dfe2ea; --line: rgb(243 236 241 / 0.14); --hatch: color-mix(in srgb, #dfe2ea 14%, transparent); }
+/* Google events stay a different colour from tasks when the theme itself is blue */
+:root[data-accent='ocean'] { --event: #8a5210; --event-soft: #f6e8d6; }
+:root[data-theme='dark'][data-accent='ocean'] { --event: #e6bd85; --event-soft: #43301a; }
 :root {
   --radius: 8px; --radius-small: 4px; --radius-card: 16px; --pill: 999px;
   --body: 1rem; --secondary: 0.875rem; --meta: 0.75rem;
@@ -62,9 +76,6 @@ code { font-size: var(--secondary); overflow-wrap: anywhere; }
 .nav-heading { margin: 16px 0 4px; padding: 16px 12px 0; border-top: 1px solid var(--line); font-size: var(--meta); font-weight: 600; text-transform: uppercase; color: var(--muted); }
 .nav-grade { margin-left: auto; font-weight: 600; }
 .sidebar .menu-toggle { display: none; }
-.sidebar .theme-toggle { margin-top: auto; }
-.sidebar .sync-status { margin-top: auto; padding: 0 12px; font-size: var(--meta); color: var(--muted); }
-.sidebar .sync-status + .theme-toggle { margin-top: -8px; }
 .gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
 .gate-card { width: min(440px, 100%); padding: 32px 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow); }
 .gate-card .brand { padding: 0; color: var(--text); }
@@ -367,8 +378,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .sidebar .menu-toggle { display: inline-flex; }
   .sidebar nav { display: none; width: 100%; }
   .sidebar nav.open { display: flex; }
-  .sidebar .account { display: none; }
-  .sidebar nav.open ~ .account { display: flex; width: 100%; }
   .page { padding: 24px 16px 48px; }
   .tiles.three { grid-template-columns: minmax(0, 1fr); }
   .details > div { grid-template-columns: minmax(0, 1fr); }
@@ -482,14 +491,9 @@ html { scrollbar-gutter: stable; }
   .assignments th { font-size: var(--meta); }
 }
 
-/* Left bar: semester under the name, account at the foot */
 .sidebar .term { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius); color: var(--accent-text); text-decoration: none; }
 .sidebar .term:hover { background: var(--surface-2); }
 .sidebar .term[aria-current] { background: var(--accent); color: var(--on-accent); }
-.sidebar .account { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-.sidebar .account p { padding: 0 12px; font-size: var(--meta); color: var(--muted); overflow-wrap: anywhere; }
-.sidebar .account .sync-status { margin: 0; }
-.sidebar .account .theme-toggle { margin: 0; }
 .export-row { justify-content: center; }
 
 /* Main menu: GPA, one card per course, then an add card */
@@ -525,8 +529,6 @@ html { scrollbar-gutter: stable; }
 }
 
 @media (max-width: 767px) {
-  .sidebar .account { display: none; }
-  .sidebar nav.open ~ .account { display: flex; width: 100%; }
 }
 /* As in the recording, row tools appear on the row in use. Touch screens always show them. */
 @media (hover: hover) {
@@ -726,3 +728,16 @@ html { scrollbar-gutter: stable; }
   .stat-card h3 { font-size: var(--body); }
   .stat-card .value { font-size: 1.375rem; }
 }
+/* About GPA: compact enough to show the whole scale without scrolling */
+.modal:has(.points) { width: min(440px, calc(100% - 32px)); gap: 8px; }
+.modal:has(.points) p { margin: 0; font-size: var(--secondary); line-height: 1.4; }
+.points { font-size: var(--secondary); }
+.points th, .points td { height: auto; padding: 3px 8px; line-height: 1.4; }
+.points tbody tr { height: 32px; }
+.calendar-sync { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.options legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.options label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.options label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.options input { width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
+.swatch { width: 20px; height: 20px; border: 1px solid var(--line); border-radius: var(--pill); }

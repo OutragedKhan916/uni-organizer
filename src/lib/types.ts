@@ -45,6 +45,8 @@ export type Task = {
   done: boolean
   /** Set once the task has been added to Google Calendar */
   eventId?: string
+  /** What the event last received, so later edits are sent too. */
+  eventKey?: string
 }
 
 /** `min` is a percent, or points when the course is points-based. `off` removes the grade from the scheme. */

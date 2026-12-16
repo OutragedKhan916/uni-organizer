@@ -72,6 +72,7 @@ export function parseData(input: unknown): Data {
       notes: str(t.notes),
       done: t.done === true,
       eventId: str(t.eventId) || undefined,
+      eventKey: str(t.eventKey) || undefined,
     })),
     settings: {
       currentSemester: str(s.currentSemester, base.settings.currentSemester),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { addDays, fromKey, toKey } from './date'
 import { useStore } from './store'
+import type { Task } from './types'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
@@ -108,7 +109,10 @@ async function request(url: string, init: RequestInit = {}) {
     setToken(null)
     throw new Error(EXPIRED)
   }
-  if (!res.ok) throw new Error('Google Calendar refused the request. Check that the Calendar API is enabled for your client ID, then try again.')
+  if (!res.ok) {
+    const refused = new Error('Google Calendar refused the request. Check that the Calendar API is enabled for your client ID, then try again.')
+    throw Object.assign(refused, { status: res.status })
+  }
   return res.json()
 }
 
@@ -190,19 +194,46 @@ export function useCalendarEvents(from: string, to: string) {
   return { ...state, reload: () => setAttempt((n) => n + 1), google }
 }
 
-/** Creates an all-day event with a phone reminder at 9:00 the day before. */
-export async function createEvent(title: string, day: string, notes: string): Promise<string> {
-  const body = (await request(API, {
-    method: 'POST',
-    body: JSON.stringify({
-      summary: title,
-      description: notes,
-      start: { date: day },
-      end: { date: toKey(addDays(fromKey(day), 1)) },
-      reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 900 }] },
-    }),
-  })) as { id: string }
-  return body.id
+/** Everything an event takes from its task. */
+export const eventKey = (task: Task) => JSON.stringify([task.title, task.due, task.notes])
+
+/** Tasks whose event is missing or out of date. Finished tasks do not get a new one. */
+export const unsynced = (tasks: Task[]) =>
+  tasks.filter((t) => t.due && (t.eventId ? t.eventKey !== eventKey(t) : !t.done))
+
+/**
+ * Creates or updates a task's all-day event, with a phone reminder at 9:00 the day before.
+ * The event ID comes from the task, so two devices cannot make two events for one task.
+ */
+export async function saveEvent(task: Task): Promise<string> {
+  const event = {
+    status: 'confirmed',
+    summary: task.title,
+    description: task.notes,
+    start: { date: task.due },
+    end: { date: toKey(addDays(fromKey(task.due), 1)) },
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 900 }] },
+  }
+  const patch = (id: string) => request(`${API}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(event) })
+  const id = task.eventId ?? `uo${task.id.toLowerCase().replace(/[^a-v0-9]/g, '')}`
+  const status = (e: unknown) => (e as { status?: number }).status
+  if (task.eventId) {
+    try {
+      await patch(id)
+      return id
+    } catch (e) {
+      // The event is gone for good, so make a new one.
+      if (status(e) !== 404 && status(e) !== 410) throw e
+      return ((await request(API, { method: 'POST', body: JSON.stringify(event) })) as { id: string }).id
+    }
+  }
+  try {
+    await request(API, { method: 'POST', body: JSON.stringify({ ...event, id }) })
+  } catch (e) {
+    if (status(e) !== 409) throw e
+    await patch(id)
+  }
+  return id
 }
 
 /** Prefilled Google Calendar page; works without any setup. */

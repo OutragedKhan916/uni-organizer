@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { createEvent, templateLink, useGoogle } from '../lib/google'
+import { eventKey, templateLink, useGoogle } from '../lib/google'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Task, TaskKind } from '../lib/types'
 import { ConfirmDialog, Drawer, Field, focusFirstError, useDraft } from './ui'
@@ -13,7 +13,6 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
   const [form, set, clear] = useDraft(draftKey, task ?? blank)
   const [submitted, setSubmitted] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [calendar, setCalendar] = useState({ busy: false, error: '' })
   const titleError = form.title.trim() ? '' : 'Enter a title, such as “Read chapter 4”.'
   const saved = task && data.tasks.find((t) => t.id === task.id)
 
@@ -23,21 +22,9 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
     setSubmitted(true)
     if (titleError) return focusFirstError(e.currentTarget)
     // Completion and the calendar link come from the saved task, not from an older draft.
-    const next: Task = { ...form, id: task?.id ?? newId(), title: form.title.trim(), eventId: saved?.eventId, done: saved?.done ?? false }
+    const next: Task = { ...form, id: task?.id ?? newId(), title: form.title.trim(), eventId: saved?.eventId, eventKey: saved?.eventKey, done: saved?.done ?? false }
     update((d) => ({ ...d, tasks: upsert(d.tasks, next) }))
     discard()
-  }
-
-  const addToCalendar = async () => {
-    if (!saved) return
-    setCalendar({ busy: true, error: '' })
-    try {
-      const eventId = await createEvent(saved.title, saved.due, saved.notes)
-      update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === saved.id ? { ...t, eventId } : t)) }))
-      setCalendar({ busy: false, error: '' })
-    } catch (e) {
-      setCalendar({ busy: false, error: (e as Error).message })
-    }
   }
 
   return (
@@ -62,19 +49,19 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
       {saved?.due && (
         <section className="drawer-section">
           <h3>Google Calendar</h3>
-          {saved.eventId ? (
-            <p className="muted">Added to your calendar. Later edits here do not change that event.</p>
+          {saved.eventId && saved.eventKey === eventKey(saved) ? (
+            <p className="muted">On your calendar. Changes you save here are sent to it.</p>
           ) : google.connected ? (
-            <>
-              <p className="muted">Creates an all-day event from the saved task, with a reminder the day before.</p>
-              <button type="button" className="btn" disabled={calendar.busy} onClick={addToCalendar}>
-                {calendar.busy ? 'Adding event…' : 'Add to calendar'}
-              </button>
-            </>
+            <p className="muted">Adding this task to your calendar…</p>
           ) : (
-            <p><a href={templateLink(saved.title, saved.due, saved.notes)} target="_blank" rel="noreferrer">Add in Google Calendar (opens a new tab)</a></p>
+            <>
+              <p className="muted">Not on your calendar yet. Connect once and your dated tasks are added automatically.</p>
+              {google.configured
+                ? <button type="button" className="btn" onClick={google.connect}>Connect Google Calendar</button>
+                : <p><a href={templateLink(saved.title, saved.due, saved.notes)} target="_blank" rel="noreferrer">Add in Google Calendar (opens a new tab)</a></p>}
+              {google.error && <p className="field-error" role="alert">{google.error}</p>}
+            </>
           )}
-          {calendar.error && <p className="field-error" role="alert">{calendar.error}</p>}
         </section>
       )}
 

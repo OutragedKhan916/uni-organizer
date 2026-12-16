@@ -49,3 +49,8 @@ Breakpoints: narrow below 768 px, medium below 1024 px, wide above.
 ## Grades layout
 
 Two bars: the sidebar on the left (semester, sections, account) and the course bar along the bottom (home, GPA, one tab per course). `/courses` is the grades home, a row of gauges. Cards with `--radius-card` and pill header bands follow the gradebook recording.
+
+## Colour themes
+
+Settings → Appearance sets the mode (light, dark, match device) and the accent: Plum (default), Ocean, Forest, Teal, Rose or Graphite. Each theme overrides only the accent tokens (`data-accent` on the root element); surfaces, text and danger colours stay the same. The choice is stored per device.
+

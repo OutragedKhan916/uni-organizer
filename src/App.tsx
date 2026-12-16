@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import CalendarSync from './components/CalendarSync'
 import CourseBar from './components/CourseBar'
-import { SAVE_LABEL } from './components/AccountSection'
 import { useSync } from './lib/sync'
 import { useStore } from './lib/store'
+import { followDevice } from './lib/theme'
 import CalendarPage from './pages/CalendarPage'
 import CourseDetail from './pages/CourseDetail'
 import Courses from './pages/Courses'
@@ -28,14 +29,7 @@ export default function App() {
   const { pathname } = useLocation()
   const inGrades = /^\/(courses|gpa)/.test(pathname)
   const [open, setOpen] = useState(false)
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
-
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    document.documentElement.dataset.theme = next
-    try { localStorage.setItem('theme', next) } catch { /* storage unavailable */ }
-  }
+  useEffect(followDevice, [])
 
   useEffect(() => {
     setOpen(false)
@@ -74,19 +68,12 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <div className="account">
-          <p>Signed in as<br /><strong>{sync.email}</strong></p>
-          <Link to="/settings" className="sync-status" role="status">{SAVE_LABEL[sync.save]}</Link>
-          <button className="btn theme-toggle" onClick={toggleTheme}>
-            {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-          </button>
-          <button className="btn" onClick={() => void sync.signOut()}>Sign out</button>
-        </div>
       </header>
       <main id="main" tabIndex={-1}>
         <div className="page">
           {sync.save === 'offline' && <p className="notice error" role="alert">You are offline, so your latest changes are not saved yet. Keep this tab open until they save.</p>}
           {sync.notice && <p className="notice" role="status">{sync.notice}</p>}
+          <CalendarSync prompt={['/', '/tasks', '/calendar'].includes(pathname)} />
           <Routes>
             <Route path="/" element={<Today />} />
             <Route path="/tasks" element={<Tasks />} />
