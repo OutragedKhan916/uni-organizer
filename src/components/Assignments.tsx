@@ -69,6 +69,8 @@ export default function Assignments({ course }: { course: Course }) {
   const pts = course.basis === 'points'
   const maxWeight = pts ? course.totalPoints : 100
   const list = shown.assessments
+  // What an item can take without the list passing the course total.
+  const roomFor = (id?: string) => Math.max(0, Math.round((maxWeight - list.reduce((sum, x) => sum + (x.id === id ? 0 : x.weight), 0)) * 1e4) / 1e4)
   // Only grades still in play are listed: secured ones leave from the bottom, unreachable ones from the top.
   const inPlay = stats.needed.filter((n) => n.percent > 0 && n.percent <= 100)
   const secured = stats.needed.find((n) => n.percent <= 0)
@@ -125,7 +127,7 @@ export default function Assignments({ course }: { course: Course }) {
       const value = average === null ? null : view === 'pts' ? Math.round(average * a.weight) / 100 : average
       return (
         <button className="row-link num" onClick={() => setCategory({ item: a })} aria-label={`Edit grades for ${name}`}>
-          {value === null ? 'Add grades' : view === 'pts' ? value : formatPercent(value)}
+          {value === null ? 'Add' : view === 'pts' ? value : formatPercent(value)}
         </button>
       )
     }
@@ -194,6 +196,8 @@ export default function Assignments({ course }: { course: Course }) {
                         onSave={(text) => {
                           const n = parseUpTo(text, maxWeight)
                           if (n === null || n === undefined) return `Use 0–${maxWeight}`
+                          // A list that is already over can still be brought down step by step.
+                          if (n > a.weight && n > roomFor(a.id)) return `Max ${roomFor(a.id)}`
                           patch(a, { weight: n })
                           return ''
                         }} />
@@ -207,7 +211,6 @@ export default function Assignments({ course }: { course: Course }) {
                     </td>
                   </tr>
                 ))}
-                <tr className="blank-row" aria-hidden="true"><td colSpan={3} /></tr>
               </tbody>
             </table>
             <div className="bonus-row">
@@ -277,7 +280,7 @@ export default function Assignments({ course }: { course: Course }) {
       </div>
 
       {category && (
-        <CategoryModal draftKey={`category:${course.id}:${trial ? 'trial:' : ''}${category.item ? JSON.stringify(category.item) : 'new'}`} item={category.item} maxWeight={maxWeight}
+        <CategoryModal draftKey={`category:${course.id}:${trial ? 'trial:' : ''}${category.item ? JSON.stringify(category.item) : 'new'}`} item={category.item} maxWeight={maxWeight} room={Math.max(roomFor(category.item?.id), category.item?.weight ?? 0)}
           onClose={() => setCategory(null)} onSave={(next) => { setList((items) => upsert(items, next)); setCategory(null) }} />
       )}
       {deleting && (
@@ -290,8 +293,8 @@ export default function Assignments({ course }: { course: Course }) {
   )
 }
 
-function CategoryModal({ draftKey, item, maxWeight, onSave, onClose }: {
-  draftKey: string; item?: Assessment; maxWeight: number; onSave: (item: Assessment) => void; onClose: () => void
+function CategoryModal({ draftKey, item, maxWeight, room, onSave, onClose }: {
+  draftKey: string; item?: Assessment; maxWeight: number; room: number; onSave: (item: Assessment) => void; onClose: () => void
 }) {
   // Closing keeps what was typed; Confirm or Cancel clears it.
   const [form, set, clear] = useDraft(draftKey, {
@@ -315,7 +318,7 @@ function CategoryModal({ draftKey, item, maxWeight, onSave, onClose }: {
   const parsed = rows.map((g) => parseUpTo(g.trim(), highest))
   const errors = {
     name: name.trim() ? '' : 'Enter a name, such as Homework.',
-    weight: weight.trim() && Number(weight) >= 0 && Number(weight) <= maxWeight ? '' : `Enter total points from 0 to ${maxWeight}.`,
+    weight: weight.trim() && Number(weight) >= 0 && Number(weight) <= room ? '' : room < maxWeight ? `Only ${room} of ${maxWeight} is left. Lower another item to make room.` : `Enter total points from 0 to ${maxWeight}.`,
     count: validCount ? '' : 'Enter how many grades, from 1 to 50.',
     drop: validDrop ? '' : 'Drop fewer grades than the category has.',
     grades: parsed.includes(undefined) ? `Use grades from 0 to ${highest}, or leave them empty.` : '',

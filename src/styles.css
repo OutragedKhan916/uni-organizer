@@ -448,6 +448,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .course-layout, .course-extras { width: 100%; max-width: 960px; margin-inline: auto; }
 .course-extras { display: flex; flex-direction: column; gap: 16px; }
 .course-extras > .btn { align-self: center; }
+.page > .notice:has(~ .course-layout) { width: 100%; max-width: 960px; margin-inline: auto; }
 .points td, .points th { text-align: center; }
 .course-bar a.home { min-width: 56px; padding: 0; }
 @media (min-width: 1024px) {
