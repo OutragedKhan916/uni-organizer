@@ -1,9 +1,10 @@
-import { useState, type FormEvent, type MouseEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { DEFAULT_SCHEME } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Course } from '../lib/types'
-import SchemeEditor, { parseRows, rescaleRows, toRows, type SchemeRow } from './SchemeEditor'
-import { Field, focusFirstError, Modal, useDraft } from './ui'
+import SchemeEditor, { parseRows, rescaleRows, toRows, withAllLetters, type SchemeRow } from './SchemeEditor'
+import { ConfirmDialog, Field, focusFirstError, Modal, useDraft } from './ui'
 
 const splitCode = (code: string) => {
   const m = code.trim().match(/^([A-Za-z]+)\s*(\d+)/)
@@ -12,11 +13,16 @@ const splitCode = (code: string) => {
 
 export default function CourseDrawer({ course, semester, onClose }: { course?: Course; semester?: string; onClose: () => void }) {
   const { data, update } = useStore()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   const basis = course?.basis ?? 'percent'
   const startTotal = basis === 'points' && course?.totalPoints ? course.totalPoints : 100
-  const startRows: SchemeRow[] = course?.scheme.length
-    ? course.scheme.map((g) => ({ letter: g.letter, min: String(g.min), points: String(g.points), off: Boolean(g.off) }))
-    : toRows(course ? data.settings.scale : DEFAULT_SCHEME)
+  const startRows: SchemeRow[] = withAllLetters(
+    course?.scheme.length
+      ? course.scheme.map((g) => ({ letter: g.letter, min: String(g.min), points: String(g.points), off: Boolean(g.off) }))
+      : toRows(course ? data.settings.scale : DEFAULT_SCHEME, startTotal),
+    startTotal,
+  )
   const initial = {
     ...splitCode(course?.code ?? ''), credits: String(course?.credits ?? 3),
     basis: basis as string, totalPoints: String(startTotal), rowsTotal: startTotal, scheme: startRows,
@@ -25,7 +31,6 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   }
   const [form, set, clear] = useDraft(`course:${course?.id ?? `new:${semester ?? ''}`}`, initial)
   const [submitted, setSubmitted] = useState(false)
-  const [step, setStep] = useState(1)
 
   // The course goes into the semester that was open when it was added; it is not asked for here.
   const termName = course?.semester ?? semester ?? data.settings.currentSemester
@@ -40,9 +45,8 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     number: /^\d{3,4}$/.test(form.number) ? '' : 'Enter the 3 or 4 digit course number, such as 103.',
     credits: form.credits.trim() && credits >= 0 && credits <= 30 ? '' : 'Enter credit hours from 0 to 30.',
     totalPoints: !isPoints || (form.totalPoints.trim() && totalPoints > 0 && totalPoints <= 100000) ? '' : 'Enter the total points in the course, such as 500.',
-    scheme: form.custom ? parsed.error : '',
+    scheme: parsed.error,
   }
-  const stepErrors = [[errors.subject, errors.number, errors.credits], [errors.totalPoints], [errors.scheme]]
   const discard = () => { clear(); onClose() }
 
   const changeBasis = (next: string) => {
@@ -56,13 +60,14 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   }
 
   const save = () => {
-    // Skipping keeps an existing scheme, or starts from the default A+ to D scheme.
-    const scheme = form.custom || course?.scheme.length ? parsed.scheme : parseRows(toRows(DEFAULT_SCHEME, safeTotal), safeTotal).scheme
+    // A course that follows the global scale keeps following it unless its cutoffs were changed here.
+    const followsGlobal = Boolean(course) && !course!.scheme.length && !form.custom && !isPoints
+    const scheme = followsGlobal ? [] : parsed.scheme
     const next: Course = {
       id: course?.id ?? newId(), code: `${form.subject} ${form.number}`, name: course?.name ?? '', credits,
       semester: termName, instructor: course?.instructor ?? '', room: course?.room ?? '', schedule: course?.schedule ?? '', notes: course?.notes ?? '',
       basis: isPoints ? 'points' : 'percent', totalPoints: isPoints ? totalPoints : 100, scheme,
-      finalLetter: scheme.some((g) => g.letter === form.finalLetter) ? form.finalLetter : '',
+      finalLetter: parsed.scheme.some((g) => !g.off && g.letter === form.finalLetter) ? form.finalLetter : '',
       assessments: course?.assessments ?? [],
       bonus: course?.bonus,
     }
@@ -72,15 +77,18 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSubmitted(true)
-    if (stepErrors[step - 1].some(Boolean)) return focusFirstError(e.currentTarget)
-    if (step < 3) { setStep(step + 1); setSubmitted(false); return }
+    if (Object.values(errors).some(Boolean)) return focusFirstError(e.currentTarget)
     save()
   }
-  /** Saves now with the standard scheme; the details can be edited later. */
-  const saveForLater = (e: MouseEvent<HTMLButtonElement>) => {
-    setSubmitted(true)
-    if (errors.subject || errors.number || errors.credits || errors.totalPoints) return focusFirstError(e.currentTarget.form!)
-    save()
+  const linked = course ? data.tasks.filter((t) => t.courseId === course.id).length : 0
+  const remove = () => {
+    update((d) => ({
+      ...d,
+      courses: d.courses.filter((c) => c.id !== course!.id),
+      tasks: d.tasks.map((t) => (t.courseId === course!.id ? { ...t, courseId: '' } : t)),
+    }))
+    discard()
+    navigate('/courses', { replace: true })
   }
 
   const text = (key: 'credits' | 'finalLetter') => ({
@@ -89,99 +97,59 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   const finalOptions: [string, string][] = [['', 'Calculate from scores'], ...parsed.scheme.filter((g) => !g.off).map((g): [string, string] => [g.letter, g.letter])]
 
   return (
-    <Modal title={course ? 'Edit course' : 'Add course'} onClose={onClose}>
-      <p className="steps" aria-live="polite">Step {step} of 3 · {['Course details', 'Grading basis', 'Grading scheme'][step - 1]}</p>
-      <form onSubmit={submit} noValidate>
-        {step === 1 && (
-          <>
-            <div className="field-row">
-              <div data-invalid={Boolean(errors.subject)}>
-                <Field label="Subject letters" autoFocus placeholder="MTH" error={errors.subject} submitted={submitted}
-                  value={form.subject} onChange={(v) => set({ subject: v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) })} />
-              </div>
-              <div data-invalid={Boolean(errors.number)}>
-                <Field label="Course number" placeholder="103" error={errors.number} submitted={submitted}
-                  value={form.number} onChange={(v) => set({ number: v.replace(/\D/g, '').slice(0, 4) })} />
-              </div>
+    <>
+      <Modal title={course ? 'Edit Course' : 'New Course'} onClose={onClose}>
+        <form className="course-form" onSubmit={submit} noValidate>
+          <div className="course-fields">
+            <div data-invalid={Boolean(errors.subject)}>
+              <Field label="Subject Code:" autoFocus placeholder="MTH" error={errors.subject} submitted={submitted}
+                value={form.subject} onChange={(v) => set({ subject: v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) })} />
             </div>
-            <div data-invalid={Boolean(errors.credits)}><Field label="Credit hours" type="number" {...text('credits')} error={errors.credits} /></div>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <fieldset className="weighted">
-              <legend>My assignments are weighted by…</legend>
-              <div className="weighted-cards">
-                {([['percent', 'Percentages', ['15%', '25%', '25%']], ['points', 'Points', ['75 pts.', '125 pts.', '125 pts.']]] as const).map(([value, title, sample]) => (
-                  <label key={value} className="weighted-card">
-                    <input type="radio" name="basis" value={value} checked={(value === 'points') === isPoints} onChange={() => changeBasis(value)}
-                      {...(value === 'percent' ? { autoFocus: true, 'data-autofocus': true } : {})} />
-                    <strong>{title}</strong>
-                    <span className="weighted-sample" aria-hidden="true">
-                      {['Homework', 'Exam 1', 'Exam 2'].map((name, i) => <span key={name}><span>{name}</span><span className="num">{sample[i]}</span></span>)}
-                    </span>
-                    <span className="sr-only">
-                      {value === 'percent'
-                        ? 'Each item has a weight out of 100 percent, such as a midterm worth 30 percent.'
-                        : 'Items add up to a point total, such as a midterm out of 100 in a 500 point course.'}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div data-invalid={Boolean(errors.number)}>
+              <Field label="Course Number:" placeholder="103" error={errors.number} submitted={submitted}
+                value={form.number} onChange={(v) => set({ number: v.replace(/\D/g, '').slice(0, 4) })} />
+            </div>
+            <div data-invalid={Boolean(errors.credits)}>
+              <Field label="GPA Credit Hours:" type="number" {...text('credits')} error={errors.credits}
+                help="GPA Credit hours are used for insights and estimation into your GPA. Enter 0 if this course will not affect your GPA." />
+            </div>
+            <Field label="Assignments are weighted by:" value={form.basis} onChange={changeBasis} options={[['percent', 'Percentages'], ['points', 'Points']]} />
             {isPoints && (
               <div data-invalid={Boolean(errors.totalPoints)}>
-                <Field label="Total points in the course" type="number" value={form.totalPoints} onChange={changeTotal} error={errors.totalPoints} submitted={submitted} />
-              </div>
-            )}
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <fieldset className="choices">
-              <legend className="sr-only">Grading scheme</legend>
-              <label className="choice">
-                <input type="radio" name="scheme" checked={!form.custom} onChange={() => set({ custom: false })} autoFocus data-autofocus />
-                <span>
-                  <strong>Skip for now</strong>
-                  <span className="example">Uses the standard A+ to D scheme. You can change it later by editing the course.</span>
-                </span>
-              </label>
-              <label className="choice">
-                <input type="radio" name="scheme" checked={form.custom} onChange={() => set({ custom: true })} />
-                <span>
-                  <strong>Set this course's grading scheme</strong>
-                  <span className="example">Choose the cutoff for each grade, A+ down to D, and turn off the ones it does not use.</span>
-                </span>
-              </label>
-            </fieldset>
-            {form.custom && (
-              <div data-invalid={Boolean(errors.scheme)}>
-                <SchemeEditor
-                  rows={form.scheme} unit={isPoints ? 'pts' : '%'} total={safeTotal}
-                  error={submitted ? errors.scheme : ''}
-                  onChange={(scheme) => set({ scheme })}
-                  onReset={() => set({ scheme: toRows(DEFAULT_SCHEME, safeTotal), rowsTotal: safeTotal })}
-                />
+                <Field label="Total points in the course:" type="number" value={form.totalPoints} onChange={changeTotal} error={errors.totalPoints} submitted={submitted} />
               </div>
             )}
             {course && (
-              <Field label="Official final grade" optional {...text('finalLetter')} options={finalOptions}
+              <Field label="Official final grade:" optional {...text('finalLetter')} options={finalOptions}
                 help="Set this once the grade is posted. It replaces the calculated grade." />
             )}
-          </>
-        )}
+          </div>
 
-        <div className="actions end">
-          {step === 1
-            ? <button type="button" className="btn" onClick={discard}>Discard changes</button>
-            : <button type="button" className="btn" onClick={() => { setStep(step - 1); setSubmitted(false) }}>Go back</button>}
-          {step === 2 && !course && <button type="button" className="btn quiet later" onClick={saveForLater}>Set up course later</button>}
-          <button type="submit" className="btn primary">{step < 3 ? 'Continue' : 'Save course'}</button>
-        </div>
-      </form>
-    </Modal>
+          <div className="course-cutoffs" data-invalid={Boolean(errors.scheme)}>
+            <SchemeEditor
+              rows={form.scheme} unit={isPoints ? 'pts' : '%'} total={safeTotal}
+              error={errors.scheme}
+              onChange={(scheme) => set({ scheme, custom: true })}
+              onReset={() => set({ scheme: toRows(DEFAULT_SCHEME, safeTotal), rowsTotal: safeTotal, custom: true })}
+            />
+          </div>
+
+          <div className="course-actions">
+            {course && <button type="button" className="btn danger-quiet delete-course" onClick={() => setDeleting(true)}>Delete</button>}
+            <button type="button" className="btn quiet" onClick={discard}>Cancel</button>
+            <button type="submit" className="btn primary">Save Course</button>
+          </div>
+        </form>
+      </Modal>
+      {deleting && course && (
+        <ConfirmDialog
+          title={`Delete course “${course.code}”?`}
+          body={`Its details and graded items (${course.assessments.length}) are removed. Linked tasks (${linked}) stay, without a course. This cannot be undone.`}
+          action="Delete course"
+          onClose={() => setDeleting(false)}
+          onConfirm={remove}
+        />
+      )}
+    </>
   )
 }

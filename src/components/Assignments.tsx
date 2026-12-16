@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { moveTo, showScore, storeScore, type View } from '../lib/course-edit'
 import { categoryAverage, courseStats, formatPercent } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
@@ -13,6 +13,7 @@ type Grades = Pick<Course, 'assessments' | 'bonus'>
 const ICONS = {
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  pencil: 'M4 20l1-4L16 5l3 3L8 19l-4 1M14 7l3 3',
   flask: 'M9 3h6M10 3v6l-5 10h14l-5-10V3M8 15h8',
 }
 const Icon = ({ name }: { name: keyof typeof ICONS }) => (
@@ -60,6 +61,8 @@ export default function Assignments({ course }: { course: Course }) {
   const [deleting, setDeleting] = useState<Assessment | null>(null)
   const [fresh, setFresh] = useState('')
   const [moved, setMoved] = useState('')
+  const [editingBonus, setEditingBonus] = useState(false)
+  const bonusButton = useRef<HTMLButtonElement>(null)
 
   const shown: Course = trial ? { ...course, ...trial } : course
   const stats = courseStats(shown, data.settings.scale)
@@ -110,6 +113,11 @@ export default function Assignments({ course }: { course: Course }) {
     requestAnimationFrame(() => handle.focus())
   }
 
+  const closeBonus = (refocus: boolean) => {
+    setEditingBonus(false)
+    if (refocus) requestAnimationFrame(() => bonusButton.current?.focus())
+  }
+
   const gradeCell = (a: Assessment) => {
     const name = a.name || 'this item'
     if (a.items) {
@@ -124,7 +132,7 @@ export default function Assignments({ course }: { course: Course }) {
     const value = showScore(a.score, a.weight, pts, view)
     const max = view === 'pct' ? 200 : a.weight > 0 ? a.weight * 2 : 100000
     return (
-      <Cell key={`${value}:${view}:${Boolean(trial)}`} numeric value={value === null ? '' : String(value)}
+      <Cell key={`${value}:${view}:${Boolean(trial)}`} numeric placeholder={view === 'pts' ? 'pts' : '%'} value={value === null ? '' : String(value)}
         label={`Grade for ${name}, ${view === 'pts' ? 'points' : 'percent'}`}
         onSave={(text) => {
           const n = parseUpTo(text, max)
@@ -162,19 +170,17 @@ export default function Assignments({ course }: { course: Course }) {
               </div>
             ) : <span className="head-space" />}
           </div>
-          {list.length ? <div className="table-scroll">
-            <table>
+          {list.length ? <>
+            <table className="grades-list">
               <caption className="sr-only">Graded items. Drag a handle, or focus it and use the arrow keys, to reorder.</caption>
-              <thead><tr><th><span className="sr-only">Reorder</span></th><th scope="col">Name</th><th scope="col">{pts ? 'Points' : 'Weight'}</th><th scope="col">Grade</th><th><span className="sr-only">Delete</span></th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">{pts ? 'Points' : 'Weight'}</th><th scope="col">Grade</th></tr></thead>
               <tbody>
                 {list.map((a) => (
                   <tr key={a.id} data-row={a.id}>
-                    <td className="tool">
+                    <td className="name">
                       <button className="icon-btn handle tip" data-tip={`Reorder ${a.name || 'item'} (↑ ↓)`} aria-label={`Reorder ${a.name || 'item'}`} onPointerDown={drag(a.id)} onKeyDown={nudge(a)}>
                         <Icon name="grip" />
                       </button>
-                    </td>
-                    <td className="name">
                       <Cell key={`${a.name}:${Boolean(trial)}`} value={a.name} label="Item name" placeholder="Assignment name" autoFocus={a.id === fresh}
                         onSave={(text) => { if (!text) return 'Enter a name'; patch(a, { name: text }); return '' }} />
                       {a.items && (
@@ -183,7 +189,7 @@ export default function Assignments({ course }: { course: Course }) {
                         </button>
                       )}
                     </td>
-                    <td className="narrow">
+                    <td>
                       <Cell key={`${a.weight}:${Boolean(trial)}`} numeric value={String(a.weight)} label={`${pts ? 'Points possible' : 'Weight'} for ${a.name || 'item'}`}
                         onSave={(text) => {
                           const n = parseUpTo(text, maxWeight)
@@ -192,8 +198,8 @@ export default function Assignments({ course }: { course: Course }) {
                           return ''
                         }} />
                     </td>
-                    <td className="narrow">{gradeCell(a)}</td>
-                    <td className="tool">
+                    <td className="grade">
+                      {gradeCell(a)}
                       <button className="icon-btn delete tip tip-left" data-tip={`Delete ${a.name || 'item'}`} aria-label={`Delete ${a.name || 'item'}`}
                         onClick={() => (a.name || a.score !== null || a.items ? setDeleting(a) : setList((items) => items.filter((x) => x.id !== a.id)))}>
                         <Icon name="trash" />
@@ -201,24 +207,34 @@ export default function Assignments({ course }: { course: Course }) {
                     </td>
                   </tr>
                 ))}
-                <tr>
-                  <td />
-                  <th scope="row">Bonus</th>
-                  <td className="muted small">Extra {pts ? 'points' : '%'}</td>
-                  <td className="narrow">
-                    <Cell key={`${shown.bonus ?? ''}:${Boolean(trial)}`} numeric value={shown.bonus ? String(shown.bonus) : ''} label={`Bonus ${pts ? 'points' : 'percent'} for ${course.code}`}
-                      onSave={(text) => {
-                        const n = parseUpTo(text, maxWeight)
-                        if (n === undefined) return `Use 0–${maxWeight}`
-                        change(() => ({ bonus: n ?? 0 }))
-                        return ''
-                      }} />
-                  </td>
-                  <td />
-                </tr>
+                <tr className="blank-row" aria-hidden="true"><td colSpan={3} /></tr>
               </tbody>
             </table>
-          </div> : <p className="no-grades">You don’t have any grades! Add some <span aria-hidden="true">👇</span></p>}
+            <div className="bonus-row">
+              <span>Bonus</span>
+              <span className="bonus-plus">+</span>
+              {editingBonus ? (
+                <span className="bonus-edit"
+                  onBlur={(e) => { if (parseUpTo((e.target as HTMLInputElement).value.trim(), maxWeight) !== undefined) closeBonus(false) }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') closeBonus(true)
+                    if (e.key === 'Enter' && parseUpTo((e.target as HTMLInputElement).value.trim(), maxWeight) !== undefined) closeBonus(true)
+                  }}>
+                  <Cell numeric autoFocus placeholder="0" value={shown.bonus ? String(shown.bonus) : ''} label={`Bonus ${pts ? 'points' : 'percent'} for ${course.code}`}
+                    onSave={(text) => {
+                      const n = parseUpTo(text, maxWeight)
+                      if (n === undefined) return `Use 0–${maxWeight}`
+                      change(() => ({ bonus: n ?? 0 }))
+                      return ''
+                    }} />
+                </span>
+              ) : <span className="bonus-value">{shown.bonus ?? 0}</span>}
+              <span className="bonus-unit">{pts ? 'points' : '%'}</span>
+              <button ref={bonusButton} className="icon-btn tip" data-tip="Edit bonus" aria-label={`Edit bonus, now ${shown.bonus ?? 0} ${pts ? 'points' : 'percent'}`} onClick={() => setEditingBonus(true)}>
+                <Icon name="pencil" />
+              </button>
+            </div>
+          </> : <p className="no-grades">You don’t have any grades! Add some</p>}
           <p className="sr-only" role="status">{moved}</p>
           <div className="add-row">
             <button onClick={addRow}><span aria-hidden="true">+</span> New Assignment</button>

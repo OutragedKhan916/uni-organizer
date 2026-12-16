@@ -15,19 +15,20 @@ export const DEFAULT_SCALE: Grade[] = [
   { letter: 'F', min: 0, points: 0 },
 ]
 
-/** Starting scheme for a new course, as percents. A+ is the highest grade, D the lowest passing one. */
+/** Starting scheme for a new course, as percents. A+ is the highest grade, D- the lowest passing one. */
 export const DEFAULT_SCHEME: Grade[] = [
-  { letter: 'A+', min: 97, points: 4 },
-  { letter: 'A', min: 93, points: 4 },
-  { letter: 'A-', min: 90, points: 3.7 },
-  { letter: 'B+', min: 87, points: 3.3 },
-  { letter: 'B', min: 83, points: 3 },
-  { letter: 'B-', min: 80, points: 2.7 },
-  { letter: 'C+', min: 77, points: 2.3 },
-  { letter: 'C', min: 73, points: 2 },
-  { letter: 'C-', min: 70, points: 1.7 },
-  { letter: 'D+', min: 67, points: 1.3 },
+  { letter: 'A+', min: 93, points: 4 },
+  { letter: 'A', min: 90, points: 4 },
+  { letter: 'A-', min: 87, points: 3.7 },
+  { letter: 'B+', min: 83, points: 3.3 },
+  { letter: 'B', min: 80, points: 3 },
+  { letter: 'B-', min: 77, points: 2.7 },
+  { letter: 'C+', min: 73, points: 2.3 },
+  { letter: 'C', min: 70, points: 2 },
+  { letter: 'C-', min: 67, points: 1.7 },
+  { letter: 'D+', min: 63, points: 1.3 },
   { letter: 'D', min: 60, points: 1 },
+  { letter: 'D-', min: 57, points: 0.7 },
   { letter: 'F', min: 0, points: 0 },
 ]
 
