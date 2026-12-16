@@ -314,7 +314,7 @@ function CategoryModal({ draftKey, item, maxWeight, onSave, onClose }: {
     setSubmitted(true)
     if (Object.values(errors).some(Boolean)) return focusFirstError(e.currentTarget)
     clear()
-    const items = parsed.map((n) => (n === null || n === undefined ? null : pointsMode ? (n / each) * 100 : n))
+    const items = parsed.map((n) => (n === null || n === undefined ? null : pointsMode ? Math.round((n / each) * 1000000) / 10000 : n))
     onSave({ id: item?.id ?? newId(), name: name.trim(), weight: Number(weight), score: null, items, drop: dropped })
   }
 

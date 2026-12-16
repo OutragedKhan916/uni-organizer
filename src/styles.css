@@ -645,3 +645,4 @@ html { scrollbar-gutter: stable; }
   .category-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-form .grade-table td { width: 112px; }
 }
+.category-form .grade-table thead th { border: 0; }
