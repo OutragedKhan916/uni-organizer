@@ -741,3 +741,6 @@ html { scrollbar-gutter: stable; }
 .options label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .options input { width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .swatch { width: 20px; height: 20px; border: 1px solid var(--line); border-radius: var(--pill); }
+.options .icon-option { justify-content: center; min-width: 48px; padding: 0 12px; }
+.icon-option:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.options .icon-option:hover::after, .options .icon-option:has(:focus-visible)::after { content: attr(data-tip); position: absolute; left: 50%; top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); z-index: 2; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font-size: var(--meta); white-space: nowrap; pointer-events: none; }
