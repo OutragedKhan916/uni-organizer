@@ -7,27 +7,20 @@ import { useStore } from '../lib/store'
 import { byDue } from '../lib/tasks'
 
 const SIZE = 15
-const DEFAULTS = { status: 'open', kind: '' }
+const DEFAULTS = { status: 'open', course: '', kind: '' }
 
 export default function Tasks() {
   const { data } = useStore()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
-  const [local, setLocal] = useState(DEFAULTS)
+  const [filters, setFilters] = useState(DEFAULTS)
   const [showFilters, setShowFilters] = useState(false)
-  // The course filter lives in the address so the bottom tabs can set it.
-  const course = params.get('course') ?? ''
-  const filters = { ...local, course }
-  const [paging, setPaging] = useState({ course, page: 1 })
-  const page = paging.course === course ? paging.page : 1
-  const setPage = (next: number) => setPaging({ course, page: next })
+  const [page, setPage] = useState(1)
   const search = useSlashFocus()
 
   const editing = data.tasks.find((t) => t.id === params.get('open'))
   const creating = params.has('new')
-  const go = (extra: Record<string, string>, id = course) => setParams({ ...(id ? { course: id } : {}), ...extra }, { replace: true })
-  const createTask = () => go({ new: '' })
-  const closeDrawer = () => go({})
+  const closeDrawer = () => setParams({}, { replace: true })
 
   const needle = query.trim().toLowerCase()
   const shown = data.tasks
@@ -40,12 +33,8 @@ export default function Tasks() {
   const pages = Math.max(1, Math.ceil(shown.length / SIZE))
   const current = Math.min(page, pages)
 
-  const change = ({ course: id, ...patch }: Partial<typeof filters>) => {
-    setLocal({ ...local, ...patch })
-    if (id !== undefined) go({}, id)
-    setPage(1)
-  }
-  const reset = () => { setQuery(''); setLocal({ status: 'all', kind: '' }); go({}, ''); setPage(1) }
+  const change = (patch: Partial<typeof DEFAULTS>) => { setFilters({ ...filters, ...patch }); setPage(1) }
+  const reset = () => { setQuery(''); setFilters({ status: 'all', course: '', kind: '' }); setPage(1) }
   const code = (id: string) => data.courses.find((c) => c.id === id)?.code ?? ''
   const chips = [
     { on: filters.status !== 'all', label: `Status: ${filters.status === 'open' ? 'Open' : 'Done'}`, clear: { status: 'all' } },
@@ -62,7 +51,7 @@ export default function Tasks() {
   return (
     <>
       <PageHeader title="Tasks" description="Your to-dos and homework, soonest first.">
-        <button className="btn primary" onClick={createTask}>Create task</button>
+        <button className="btn primary" onClick={() => setParams({ new: '' })}>Create task</button>
       </PageHeader>
 
       <div className="toolbar" ref={search}>
@@ -90,21 +79,21 @@ export default function Tasks() {
       )}
 
       <section className="panel">
-        <TaskTable caption="Tasks" tasks={shown.slice((current - 1) * SIZE, current * SIZE)} onOpen={(t) => go({ open: t.id })} />
+        <TaskTable caption="Tasks" tasks={shown.slice((current - 1) * SIZE, current * SIZE)} onOpen={(t) => setParams({ open: t.id })} />
         {!shown.length && (data.tasks.length ? (
           <EmptyState title="No matching tasks" body="Nothing matches this search and these filters.">
             <button className="btn" onClick={reset}>Clear all filters</button>
-            <button className="btn primary" onClick={createTask}>Create task</button>
+            <button className="btn primary" onClick={() => setParams({ new: '' })}>Create task</button>
           </EmptyState>
         ) : (
           <EmptyState title="Your tasks go here" body="Track homework and to-dos so due dates do not surprise you.">
-            <button className="btn primary" onClick={createTask}>Create your first task</button>
+            <button className="btn primary" onClick={() => setParams({ new: '' })}>Create your first task</button>
           </EmptyState>
         ))}
       </section>
       <Pagination page={current} pages={pages} onPage={setPage} />
 
-      {(editing || creating) && <TaskDrawer key={editing?.id ?? 'new'} task={editing} defaults={{ courseId: course }} onClose={closeDrawer} />}
+      {(editing || creating) && <TaskDrawer key={editing?.id ?? 'new'} task={editing} onClose={closeDrawer} />}
     </>
   )
 }

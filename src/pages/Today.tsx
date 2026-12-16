@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom'
-import { EmptyState, PageHeader, useDelayed } from '../components/ui'
+import { EmptyState, PageHeader } from '../components/ui'
 import { addDays, dueLabel, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents } from '../lib/google'
 import { courseStats, formatGpa, formatPercent, gpa } from '../lib/gpa'
-import { NAV } from '../lib/nav'
 import { useStore } from '../lib/store'
 import { byDue } from '../lib/tasks'
 
@@ -13,7 +12,6 @@ export default function Today() {
   const today = todayKey()
   const week = toKey(addDays(new Date(), 7))
   const { events, loading, error, reload, google } = useCalendarEvents(today, week)
-  const slow = useDelayed(loading)
 
   const semester = courses.filter((c) => c.semester === settings.currentSemester)
   const term = gpa(semester, settings.scale, 'current')
@@ -48,26 +46,9 @@ export default function Today() {
 
   const maxGpa = Math.max(1, ...settings.scale.map((g) => g.points))
 
-  const notes: Record<string, string> = {
-    '/tasks': open.length ? `${open.length} open` : 'Nothing open',
-    '/courses': `${semester.length} this semester`,
-    '/gpa': total.gpa === null ? 'No grades yet' : `${formatGpa(total.gpa)} cumulative`,
-    '/calendar': dueSoon ? `${dueSoon} due this week` : 'Nothing due this week',
-    '/settings': settings.currentSemester,
-  }
-
   return (
     <>
-      <PageHeader title="Main menu" description={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} />
-      <nav className="main-menu" aria-label="Sections of uni-organizer">
-        {NAV.filter(([to]) => to !== '/').map(([to, label, icon]) => (
-          <Link key={to} to={to} className="panel">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-            <strong>{label}</strong>
-            <span className="muted small">{notes[to]}</span>
-          </Link>
-        ))}
-      </nav>
+      <PageHeader title="Dashboard" description={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} />
       {!courses.length && !tasks.length && (
         <section className="panel">
           <EmptyState title="Set up your semester" body="Add your courses to track grades and GPA, then add the work that is due.">
@@ -79,9 +60,7 @@ export default function Today() {
       <div className="dash">
         <section className="panel dash-wide" aria-labelledby="due-chart">
           <h2 id="due-chart" className="dash-title">Due in the next 14 days</h2>
-          {busiest === 0 ? (
-            <EmptyState title="Nothing due soon" body="Give tasks a due date to see your busiest days."><Link className="btn" to="/tasks?new">Create task</Link></EmptyState>
-          ) : <ol className="bars">
+          <ol className="bars">
             {days.map((d) => (
               <li key={d.key} title={`${formatDay(d.key)}: ${d.count} due`}>
                 <span className="bar-track">
@@ -91,7 +70,7 @@ export default function Today() {
                 <span className="sr-only">{formatDay(d.key)}: {d.count} due</span>
               </li>
             ))}
-          </ol>}
+          </ol>
         </section>
 
         <section className="panel dash-narrow" aria-labelledby="by-course">
@@ -105,7 +84,7 @@ export default function Today() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title="No open tasks" body="Create a task to see your workload by course."><Link className="btn" to="/tasks?new">Create task</Link></EmptyState>}
+          ) : <p className="muted small pad">No open tasks.</p>}
         </section>
 
         <dl className="dash-tiles">
@@ -144,7 +123,7 @@ export default function Today() {
                 </li>
               ))}
             </ol>
-          ) : <EmptyState title="No courses this semester" body="Add a course to compare your grades."><Link className="btn" to="/courses?new">Add course</Link></EmptyState>}
+          ) : <p className="muted small pad">No courses this semester.</p>}
         </section>
 
         <section className="panel dash-half" aria-labelledby="next-tasks">
@@ -173,7 +152,7 @@ export default function Today() {
                 : <Link className="btn" to="/settings">Set up Google Calendar</Link>}
             </EmptyState>
           ) : loading ? (
-            !slow ? null : <div className="skeleton" role="status"><span className="sr-only">Loading events</span><i /><i /><i /></div>
+            <div className="skeleton" role="status"><span className="sr-only">Loading events</span><i /><i /><i /></div>
           ) : error ? (
             <div className="empty"><p className="field-error" role="alert">{error}</p><button className="btn" onClick={reload}>Reload events</button></div>
           ) : events.length ? (

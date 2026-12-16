@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import TaskDrawer from '../components/TaskDrawer'
-import { Drawer, Field, PageHeader, useSlashFocus, useDelayed } from '../components/ui'
+import { Drawer, Field, PageHeader, useSlashFocus } from '../components/ui'
 import { addDays, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents, type CalendarEvent } from '../lib/google'
 import { useStore } from '../lib/store'
@@ -23,24 +23,18 @@ export default function CalendarPage() {
   const [preview, setPreview] = useState<CalendarEvent | null>(null)
   const [dayList, setDayList] = useState('')
   const search = useSlashFocus()
-  const [params] = useSearchParams()
-  const course = data.courses.find((c) => c.id === params.get('course'))
 
   const start = addDays(month, -month.getDay())
   const weeks = Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7)
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i))
   const { events, loading, error, reload, google } = useCalendarEvents(toKey(days[0]), toKey(days[days.length - 1]))
-  const slow = useDelayed(loading)
 
   const needle = query.trim().toLowerCase()
   const matches = (title: string) => !needle || title.toLowerCase().includes(needle)
-  const tasks = show === 'events' ? [] : data.tasks.filter((t) => t.due && (!course || t.courseId === course.id) && matches(t.title))
+  const tasks = show === 'events' ? [] : data.tasks.filter((t) => t.due && matches(t.title))
   // Events created from a task are already shown as that task.
   const linked = new Set(tasks.map((t) => t.eventId))
-  // Google events carry no course, so a course tab keeps those whose title names its code.
-  const squash = (text: string) => text.toLowerCase().replace(/\s+/g, '')
-  const visibleEvents = show === 'tasks' ? [] : events.filter((e) =>
-    !linked.has(e.id) && (!course || squash(e.title).includes(squash(course.code))) && matches(e.title))
+  const visibleEvents = show === 'tasks' ? [] : events.filter((e) => !linked.has(e.id) && matches(e.title))
   const entries = (key: string): Entry[] => [
     ...tasks.filter((t) => t.due === key).map((task) => ({ id: task.id, title: task.title, task })),
     ...visibleEvents.filter((e) => e.days.includes(key)).map((event) => ({ id: event.id, title: event.title, event })),
@@ -96,11 +90,9 @@ export default function CalendarPage() {
       )}
       {(error || google.error) && <p className="notice error" role="alert">{error || google.error}</p>}
       <div className="calendar-key">
-      <p className="legend small muted"><span className="key task" /> Task <span className="key event" /> Google event{course && ` · showing ${course.code} tasks, and events with ${course.code} in the title`}</p>
+      <p className="legend small muted"><span className="key task" /> Task <span className="key event" /> Google event</p>
       <p className="small muted" role="status">
-        {loading ? (slow ? 'Loading Google events…' : '') : !monthEmpty ? '' : query || show !== 'all' ? 'Nothing matches this month.' : (
-          <><strong>Nothing scheduled this month.</strong> Add a due date to plan your work. <button className="row-link" onClick={() => setDrawer({ due: toKey(month) })}>Create task</button></>
-        )}
+        {loading ? 'Loading Google events…' : !monthEmpty ? '' : query || show !== 'all' ? 'Nothing matches this month.' : 'Nothing scheduled this month. Select a date to create a task.'}
       </p>
       </div>
 
@@ -134,7 +126,7 @@ export default function CalendarPage() {
           {preview.link && <p><a href={preview.link} target="_blank" rel="noreferrer">Open in Google Calendar (new tab)</a></p>}
         </Drawer>
       )}
-      {drawer && <TaskDrawer key={drawer.task?.id ?? drawer.due} task={drawer.task} defaults={{ due: drawer.due ?? '', courseId: course?.id ?? '' }} onClose={() => setDrawer(null)} />}
+      {drawer && <TaskDrawer key={drawer.task?.id ?? drawer.due} task={drawer.task} defaults={{ due: drawer.due ?? '' }} onClose={() => setDrawer(null)} />}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createEvent, templateLink, useGoogle } from '../lib/google'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Task, TaskKind } from '../lib/types'
-import { ConfirmDialog, Drawer, Field, focusFirstError, useDraft, useDelayed } from './ui'
+import { ConfirmDialog, Drawer, Field, focusFirstError, useDraft } from './ui'
 
 /** Slide-over for creating or editing a task. Pass `task` to edit. */
 export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; defaults?: Partial<Task>; onClose: () => void }) {
@@ -17,7 +17,6 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
   const titleError = form.title.trim() ? '' : 'Enter a title, such as “Read chapter 4”.'
   const saved = task && data.tasks.find((t) => t.id === task.id)
 
-  const slow = useDelayed(calendar.busy)
   const discard = () => { clear(); onClose() }
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -68,8 +67,8 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
           ) : google.connected ? (
             <>
               <p className="muted">Creates an all-day event from the saved task, with a reminder the day before.</p>
-              <button type="button" className="btn" disabled={calendar.busy} aria-busy={calendar.busy} onClick={addToCalendar}>
-                {slow ? 'Adding event…' : 'Add to calendar'}
+              <button type="button" className="btn" disabled={calendar.busy} onClick={addToCalendar}>
+                {calendar.busy ? 'Adding event…' : 'Add to calendar'}
               </button>
             </>
           ) : (

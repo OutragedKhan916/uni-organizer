@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import CourseBar from './components/CourseBar'
 import { SAVE_LABEL } from './components/AccountSection'
-import { NAV } from './lib/nav'
+import { courseStats } from './lib/gpa'
 import { useSync } from './lib/sync'
 import { useStore } from './lib/store'
 import CalendarPage from './pages/CalendarPage'
@@ -13,15 +13,20 @@ import SettingsPage from './pages/SettingsPage'
 import Tasks from './pages/Tasks'
 import Today from './pages/Today'
 
-/** The left sidebar. "Grades" is the course list, where each course's marks live. */
-const SIDE = ['/courses', '/gpa', '/tasks', '/calendar'].map((path) => {
-  const [to, label, icon] = NAV.find(([p]) => p === path)!
-  return [to, to === '/courses' ? 'Grades' : label, icon]
-})
+/** Path, label, and the 24×24 outline icon drawn beside it. */
+const NAV = [
+  ['/', 'Dashboard', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
+  ['/tasks', 'Tasks', 'M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2'],
+  ['/courses', 'Courses', 'M4 5h7v15H4zM13 5h7v15h-7z'],
+  ['/gpa', 'GPA', 'M4 20V11M10 20V4M16 20v-6M3 20h18'],
+  ['/calendar', 'Calendar', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
+  ['/settings', 'Settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5h4v4h-4zM6 15h4v4H6z'],
+]
 
 export default function App() {
   const { data } = useStore()
   const sync = useSync()
+  const semester = data.courses.filter((c) => c.semester === data.settings.currentSemester)
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
@@ -36,7 +41,7 @@ export default function App() {
   useEffect(() => {
     setOpen(false)
     window.scrollTo(0, 0)
-    const section = NAV.find(([to]) => to !== '/' && pathname.startsWith(to))?.[1] ?? 'Main menu'
+    const section = NAV.find(([to]) => to !== '/' && pathname.startsWith(to))?.[1] ?? 'Dashboard'
     document.title = `${section} · uni-organizer`
   }, [pathname])
 
@@ -45,48 +50,40 @@ export default function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>
         Skip to content
       </a>
-      <header className="topbar" onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return
-        setOpen(false)
-        // The focused item is about to be hidden, so hand focus back to the button that opened the menu.
-        e.currentTarget.querySelector<HTMLElement>('.menu-toggle')?.focus()
-      }}>
-        <Link to="/settings" className="term">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" /></svg>
-          {data.settings.currentSemester}
-        </Link>
+      <header className="sidebar" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
         <Link to="/" className="brand">
           <img src="./icon.svg" alt="" width="24" height="24" />
           uni-organizer
         </Link>
-        <button className="btn quiet menu-toggle tip tip-left" data-tip={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5a3 3 0 100 6 3 3 0 000-6zM6.5 18.5c1-2.5 3-3.5 5.500-3.500s4.500 1 5.500 3.500" /></svg>
-          <span className="who">{sync.email.split('@')[0]}</span>
+        <button className="btn menu-toggle" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
+          {open ? 'Close menu' : 'Open menu'}
         </button>
         <nav id="nav" aria-label="Main" className={open ? 'open' : ''}>
           {NAV.map(([to, label, icon]) => (
-            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>
+            <NavLink key={to} to={to} end={to === '/' || to === '/courses'} onClick={() => setOpen(false)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true">
                 <path d={icon} />
               </svg>
               {label}
             </NavLink>
           ))}
-          <button className="btn theme-toggle" onClick={toggleTheme}>
-            {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-          </button>
-          <Link to="/settings" className="sync-status" role="status" onClick={() => setOpen(false)}>{SAVE_LABEL[sync.save]}</Link>
+          {semester.length > 0 && (
+            <>
+              <h2 className="nav-heading">{data.settings.currentSemester}</h2>
+              {semester.map((c) => (
+                <NavLink key={c.id} to={`/courses/${encodeURIComponent(c.id)}`} onClick={() => setOpen(false)}>
+                  {c.code}
+                  <span className="nav-grade">{courseStats(c, data.settings.scale).current?.letter ?? '—'}</span>
+                </NavLink>
+              ))}
+            </>
+          )}
         </nav>
+        <Link to="/settings" className="sync-status" role="status">{SAVE_LABEL[sync.save]}</Link>
+        <button className="btn theme-toggle" onClick={toggleTheme}>
+          {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
+        </button>
       </header>
-      <div className="shell">
-      <nav className="side" aria-label="Sections">
-        {SIDE.map(([to, label, icon]) => (
-          <NavLink key={to} to={to}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-            {label}
-          </NavLink>
-        ))}
-      </nav>
       <main id="main" tabIndex={-1}>
         <div className="page">
           {sync.save === 'offline' && <p className="notice error" role="alert">You are offline, so your latest changes are not saved yet. Keep this tab open until they save.</p>}
@@ -100,12 +97,11 @@ export default function App() {
             <Route path="/semesters" element={<Navigate to="/settings" replace />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Go to main menu</Link></p></>} />
+            <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Go to Dashboard</Link></p></>} />
           </Routes>
         </div>
         <CourseBar />
       </main>
-      </div>
     </div>
   )
 }

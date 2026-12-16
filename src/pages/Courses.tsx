@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CourseDrawer from '../components/CourseDrawer'
 import CourseGauge from '../components/CourseGauge'
-import { download, EmptyState, Field, Modal, PageHeader, Pagination, toCsv, useSlashFocus } from '../components/ui'
-import { decodeShare } from '../lib/course-edit'
+import { download, EmptyState, Field, PageHeader, Pagination, toCsv, useSlashFocus } from '../components/ui'
 import { courseStats, semesterRank } from '../lib/gpa'
-import { newId, useStore } from '../lib/store'
+import { useStore } from '../lib/store'
 
 const SIZE = 12
 export default function Courses() {
-  const { data, update } = useStore()
+  const { data } = useStore()
   const { scale } = data.settings
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -17,9 +16,6 @@ export default function Courses() {
   const [showFilters, setShowFilters] = useState(false)
   const [page, setPage] = useState(1)
   const search = useSlashFocus()
-  const shared = params.get('share')
-  const offered = shared ? decodeShare(shared, data.settings.currentSemester, newId) : null
-  const close = () => setParams({}, { replace: true })
 
   const semesters = [...new Set(data.courses.map((c) => c.semester))].sort((a, b) => semesterRank(b) - semesterRank(a))
   const needle = query.trim().toLowerCase()
@@ -91,20 +87,6 @@ export default function Courses() {
       )}
       <Pagination page={current} pages={pages} onPage={setPage} />
 
-      {shared !== null && (
-        <Modal title={offered ? `Add ${offered.code}?` : 'This link did not work'} onClose={close}>
-          {offered ? (
-            <>
-              <p className="muted">Someone shared this course setup with you. It is added to {offered.semester} with no grades.</p>
-              <ul>{offered.assessments.map((a) => <li key={a.id}>{a.name || 'Unnamed'}: {a.weight}{offered.basis === 'points' ? ' points' : '%'}</li>)}</ul>
-            </>
-          ) : <p className="muted">The link is incomplete or damaged. Ask for it again.</p>}
-          <div className="actions end">
-            <button className="btn" onClick={close}>Close link</button>
-            {offered && <button className="btn primary" onClick={() => { update((d) => ({ ...d, courses: [...d.courses, offered] })); close() }}>Add course</button>}
-          </div>
-        </Modal>
-      )}
       {params.has('new') && <CourseDrawer semester={semester || undefined} onClose={() => setParams({}, { replace: true })} />}
     </>
   )
