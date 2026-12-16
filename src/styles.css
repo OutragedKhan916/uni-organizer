@@ -677,5 +677,7 @@ html { scrollbar-gutter: stable; }
   .assignments .grades-list th, .assignments .grades-list td { font-size: var(--secondary); }
 }
 .assignments .grades-list td > .row-link { white-space: nowrap; padding-inline: 0; }
-.assignments .grades-list td.name > .row-link { min-height: 28px; font-size: var(--meta); white-space: normal; }
+.done-bar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--meta); white-space: nowrap; cursor: pointer; }
+.done-track { flex: 0 1 96px; height: 6px; overflow: hidden; border-radius: var(--pill); background: var(--line); }
+.done-track span { display: block; height: 100%; background: var(--accent-text); }
 .cutoffs li.off .btn { white-space: nowrap; }

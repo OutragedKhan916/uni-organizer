@@ -52,6 +52,19 @@ const parseUpTo = (text: string, max: number): number | null | undefined => {
   return n >= 0 && n <= max ? n : undefined
 }
 
+/** How many of a category's grades are in. Opens the category. */
+function DoneBar({ item, onClick }: { item: Assessment; onClick: () => void }) {
+  const total = item.items!.length
+  const done = item.items!.filter((n) => n !== null).length
+  return (
+    <button className="done-bar" onClick={onClick}
+      aria-label={`${item.name || 'Category'}: ${done} of ${total} graded${item.drop ? `, lowest ${item.drop} dropped` : ''}. Edit grades`}>
+      <span className="done-track"><span style={{ width: `${(done / total) * 100}%` }} /></span>
+      <span>{done}/{total} done</span>
+    </button>
+  )
+}
+
 export default function Assignments({ course }: { course: Course }) {
   const { data, update } = useStore()
   // A copy to play with. It lives only here, so leaving the page throws it away.
@@ -185,11 +198,7 @@ export default function Assignments({ course }: { course: Course }) {
                       </button>
                       <Cell key={`${a.name}:${Boolean(trial)}`} value={a.name} label="Item name" placeholder="Assignment name" autoFocus={a.id === fresh}
                         onSave={(text) => { if (!text) return 'Enter a name'; patch(a, { name: text }); return '' }} />
-                      {a.items && (
-                        <button className="row-link small" onClick={() => setCategory({ item: a })}>
-                          {a.items.length} grades{a.drop ? `, lowest ${a.drop} dropped` : ''}
-                        </button>
-                      )}
+                      {a.items && <DoneBar item={a} onClick={() => setCategory({ item: a })} />}
                     </td>
                     <td>
                       <Cell key={`${a.weight}:${Boolean(trial)}`} numeric value={String(a.weight)} label={`${pts ? 'Points possible' : 'Weight'} for ${a.name || 'item'}`}
