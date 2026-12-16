@@ -4,7 +4,8 @@ import { categoryAverage, courseStats, formatPercent } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Assessment, Course } from '../lib/types'
 import CourseGauge from './CourseGauge'
-import { ConfirmDialog, EmptyState, Field, focusFirstError, Modal, useDraft } from './ui'
+import Letter from './Letter'
+import { ConfirmDialog, Field, focusFirstError, Modal, useDraft } from './ui'
 
 /** The parts of a course the table edits. */
 type Grades = Pick<Course, 'assessments' | 'bonus'>
@@ -65,6 +66,9 @@ export default function Assignments({ course }: { course: Course }) {
   const pts = course.basis === 'points'
   const maxWeight = pts ? course.totalPoints : 100
   const list = shown.assessments
+  // Only grades still in play are listed: secured ones leave from the bottom, unreachable ones from the top.
+  const inPlay = stats.needed.filter((n) => n.percent > 0 && n.percent <= 100)
+  const secured = stats.needed.find((n) => n.percent <= 0)
 
   const change = (next: (now: Grades) => Partial<Grades>) => {
     if (trial) setTrial((now) => now && { ...now, ...next(now) })
@@ -150,13 +154,15 @@ export default function Assignments({ course }: { course: Course }) {
               <Icon name="flask" />
             </button>
             <h2>Assignments</h2>
-            <div className="switch" role="group" aria-label="Show grades as">
-              {([['pct', '%'], ['pts', 'PTS']] as const).map(([key, text]) => (
-                <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{text}</button>
-              ))}
-            </div>
+            {list.length ? (
+              <div className="switch" role="group" aria-label="Show grades as">
+                {([['pct', '%'], ['pts', 'PTS']] as const).map(([key, text]) => (
+                  <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{text}</button>
+                ))}
+              </div>
+            ) : <span className="head-space" />}
           </div>
-          <div className="table-scroll">
+          {list.length ? <div className="table-scroll">
             <table>
               <caption className="sr-only">Graded items. Drag a handle, or focus it and use the arrow keys, to reorder.</caption>
               <thead><tr><th><span className="sr-only">Reorder</span></th><th scope="col">Name</th><th scope="col">{pts ? 'Points' : 'Weight'}</th><th scope="col">Grade</th><th><span className="sr-only">Delete</span></th></tr></thead>
@@ -212,38 +218,44 @@ export default function Assignments({ course }: { course: Course }) {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </div> : <p className="no-grades">You don’t have any grades! Add some <span aria-hidden="true">👇</span></p>}
           <p className="sr-only" role="status">{moved}</p>
-          {!list.length && (
-            <EmptyState title="No graded items yet" body="Add exams, quizzes and homework with their weights from the syllabus.">
-              <button className="btn primary" onClick={addRow}>Add assignment</button>
-            </EmptyState>
-          )}
           <div className="add-row">
-            <button onClick={addRow}>Add assignment</button>
-            <button onClick={() => setCategory({})}>Add category</button>
+            <button onClick={addRow}><span aria-hidden="true">+</span> New Assignment</button>
+            <button onClick={() => setCategory({})}><span aria-hidden="true">≡</span> New Category</button>
           </div>
-          <p className="muted small graded-note">{stats.gradedWeight}% of the course graded · {stats.totalWeight}% listed</p>
+          {list.length > 0 && <p className="muted small graded-note">{stats.gradedWeight}% of the course graded · {stats.totalWeight}% listed</p>}
         </section>
 
         <CourseGauge course={shown} title="Progress" />
 
         <section className="panel needed">
           <h2 className="card-head">What do I need?</h2>
-          {stats.needed.length ? (
+          {inPlay.length ? (
             <>
-              <p className="muted small">Remaining grades must average:</p>
+              <p className="muted small">{stats.gradedWeight ? 'Remaining grades must average:' : 'Enter grades to view'}</p>
               <ul>
-                {stats.needed.map((n) => (
+                {inPlay.map((n) => (
                   <li key={n.letter}>
-                    <span className="value">{n.percent <= 0 ? 'Secured' : n.percent > 100 ? 'Out of reach' : formatPercent(Math.ceil(n.percent * 10) / 10)}</span>
-                    <span className="muted"> for {n.letter}</span>
+                    <span><span className="value">{Math.ceil(n.percent * 10) / 10}</span><span className="muted">%</span></span>
+                    <span className="muted">for {/^[AF]/.test(n.letter) ? 'an' : 'a'}</span>
+                    <span className="value"><Letter grade={n.letter} /></span>
                   </li>
                 ))}
               </ul>
             </>
+          ) : secured || (!stats.needed.length && stats.current) ? (
+            <>
+              <p className="muted small">{stats.needed.length ? 'This grade is secured.' : 'All grades are in!'}</p>
+              <ul>
+                <li>
+                  <span className="muted">You {stats.needed.length ? 'have at least' : 'earned'} {/^[AF]/.test(secured?.letter ?? stats.current!.letter) ? 'an' : 'a'}</span>
+                  <span className="value"><Letter grade={secured?.letter ?? stats.current!.letter} /></span>
+                </li>
+              </ul>
+            </>
           ) : (
-            <p className="muted small">{course.finalLetter ? `Your final grade is ${course.finalLetter}.` : 'Everything is graded.'}</p>
+            <p className="muted small">{stats.needed.length ? 'No passing grade is in reach.' : 'Enter grades to view'}</p>
           )}
         </section>
       </div>
