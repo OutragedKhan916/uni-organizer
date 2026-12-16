@@ -22,7 +22,7 @@
   color-scheme: dark;
 }
 :root {
-  --radius: 8px; --radius-small: 4px;
+  --radius: 16px; --radius-small: 10px; --pill: 999px;
   --body: 1rem; --secondary: 0.875rem; --meta: 0.75rem;
   --fast: 150ms; --enter: 200ms;
   --vp-wide: 1120px;
@@ -52,7 +52,8 @@ code { font-size: var(--secondary); overflow-wrap: anywhere; }
 
 /* Shell */
 .app { display: flex; flex-direction: column; min-height: 100vh; }
-.app > main { flex: 1; }
+.shell { flex: 1; display: flex; }
+.shell > main { flex: 1; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding: 4px 16px; }
 .term { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--accent-text); text-decoration: none; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 400; font-size: 1.25rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); text-decoration: none; min-height: 44px; }
@@ -489,10 +490,6 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 767px) { .title-row h1, .gpa-title h1 { font-size: 1.75rem; } }
 
-/* Main tabs under the top bar */
-.main-tabs { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; }
-.main-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; padding: 0 16px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
-.main-tabs a[aria-current='page'] { color: var(--accent-text); border-bottom-color: var(--accent); font-weight: 600; }
 .course-tabs { justify-content: center; border-bottom: 0; }
 .title-row .tip:hover::after, .title-row .tip:focus-visible::after { left: auto; right: 0; top: 100%; transform: none; }
 /* Keep the scrollbar space when a dialog locks scrolling, so the page does not jump sideways. */
@@ -503,3 +500,68 @@ html { scrollbar-gutter: stable; }
 .main-menu svg { color: var(--accent-text); }
 .main-menu a:hover { background: var(--surface-2); }
 @media (max-width: 479px) { .main-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } .main-menu a:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Rounded shell, with the sections down the left */
+.topbar { margin: 8px 8px 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.side { flex: 0 0 168px; align-self: flex-start; position: sticky; top: 8px; margin: 8px 0 8px 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.side a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; color: var(--accent-text); text-decoration: none; }
+main:focus { border-radius: var(--radius); }
+.course-bar { bottom: 8px; margin: 0 8px 8px; padding: 6px; gap: 8px; border: 1px solid var(--line); border-radius: var(--pill); }
+.course-bar a { min-height: 48px; }
+.panel > .table-scroll:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.tabs { gap: 8px; border-bottom: 0; padding: 2px 2px 4px; }
+.switch, .switch button { border-radius: var(--pill); }
+.add-row { gap: 8px; padding: 8px; }
+.drawer { margin: 8px 8px 8px auto; height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); width: min(440px, calc(100% - 16px)); border-width: 1px; border-radius: var(--radius); }
+.bar { border-radius: var(--radius-small) var(--radius-small) 0 0; }
+.meters i { border-radius: var(--pill); }
+.topbar nav.open { animation: fade var(--fast) ease-out; }
+
+/* Trim: every button gets an outline and a small lower edge, so it reads as pressable. */
+:root { --trim: color-mix(in srgb, var(--accent) 45%, transparent); --lift: 0 2px 0 color-mix(in srgb, var(--accent) 25%, transparent); }
+.btn, .btn.quiet, .chip, .icon-btn, .side a, .course-bar a, .tabs button, .add-row button, .add-row button + button, .date, .semesters .open, .settings > nav button, .topbar nav a:not(.sync-status), .day-count, .entry.more, .main-menu a {
+  border: 1px solid var(--trim); box-shadow: var(--lift);
+}
+.btn, .chip, .side a, .course-bar a, .tabs button, .add-row button, .topbar nav a:not(.sync-status), .settings > nav button { border-radius: var(--pill); }
+.btn.primary, .btn.danger { box-shadow: 0 2px 0 rgb(0 0 0 / 0.25); }
+.btn.danger { border-color: var(--danger); }
+.btn.danger-quiet { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.btn:disabled { box-shadow: none; border-color: var(--control-line); }
+.head-btn, .switch { border: 1px solid color-mix(in srgb, var(--on-accent) 60%, transparent); }
+.side a:hover, .tabs button:hover { background: var(--surface-2); }
+.side a[aria-current='page'], .tabs button[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.date.today { border-color: var(--accent); }
+.entry.task, .entry.event { border: 1px solid var(--trim); border-left-width: 4px; }
+.entry.task { border-left-color: var(--accent); }
+.entry.event { border-left-color: var(--event); }
+.btn, .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a { transition: transform 100ms ease-out; }
+:is(.btn:not(:disabled), .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a):active { transform: translateY(1px); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .btn, .chip, .icon-btn, .head-btn, .side a, .course-bar a, .tabs button, .add-row button, .date, .main-menu a { transition: none; } }
+
+@media (max-width: 767px) {
+  .topbar { margin: 4px 4px 0; }
+  .side { flex-basis: 68px; margin: 4px 0 4px 4px; padding: 4px; gap: 4px; }
+  .side a { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 0; font-size: var(--meta); border-radius: var(--radius); }
+  .page { padding-inline: 8px; }
+  .course-bar { margin: 0 4px 4px; bottom: 4px; }
+}
+
+/* Phones: the sidebar takes width, so tighten what sits beside it. */
+@media (max-width: 479px) {
+  .side { flex-basis: 60px; }
+  .side a { font-size: 0.6875rem; }
+  .page { padding-inline: 4px; }
+  .tabs { gap: 4px; }
+  .tabs button { padding: 0 10px; }
+  .course-bar { gap: 4px; }
+  .course-bar a { min-width: 80px; padding: 0 10px; }
+  .course-bar a.fixed { min-width: 48px; }
+  .course-bar a.home { min-width: 44px; padding: 0; }
+  .assignments th, .assignments td { padding: 4px 1px; }
+  .assignments .name { min-width: 56px; }
+  .assignments .primary-cell { min-width: 56px; }
+  .assignments .narrow { width: 48px; }
+  .assignments .cell { min-width: 40px; padding: 8px 2px; }
+  .assignments td > .row-link { padding: 0 2px; }
+  .assignments th { font-size: var(--meta); }
+}

@@ -13,6 +13,12 @@ import SettingsPage from './pages/SettingsPage'
 import Tasks from './pages/Tasks'
 import Today from './pages/Today'
 
+/** The left sidebar. "Grades" is the course list, where each course's marks live. */
+const SIDE = ['/courses', '/gpa', '/tasks', '/calendar'].map((path) => {
+  const [to, label, icon] = NAV.find(([p]) => p === path)!
+  return [to, to === '/courses' ? 'Grades' : label, icon]
+})
+
 export default function App() {
   const { data } = useStore()
   const sync = useSync()
@@ -59,7 +65,7 @@ export default function App() {
         </button>
         <nav id="nav" aria-label="Main" className={open ? 'open' : ''}>
           {NAV.map(([to, label, icon]) => (
-            <NavLink key={to} to={to} end={to === '/' || to === '/courses'} onClick={() => setOpen(false)}>
+            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true">
                 <path d={icon} />
               </svg>
@@ -71,12 +77,16 @@ export default function App() {
           </button>
           <Link to="/settings" className="sync-status" role="status" onClick={() => setOpen(false)}>{SAVE_LABEL[sync.save]}</Link>
         </nav>
-        <div className="main-tabs" role="navigation" aria-label="Sections">
-          <Link to="/gpa" aria-current={/^\/(gpa|courses)/.test(pathname) ? 'page' : undefined}>Grades</Link>
-          <NavLink to="/tasks">Tasks</NavLink>
-          <NavLink to="/calendar">Calendar</NavLink>
-        </div>
       </header>
+      <div className="shell">
+      <nav className="side" aria-label="Sections">
+        {SIDE.map(([to, label, icon]) => (
+          <NavLink key={to} to={to}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
+            {label}
+          </NavLink>
+        ))}
+      </nav>
       <main id="main" tabIndex={-1}>
         <div className="page">
           {sync.save === 'offline' && <p className="notice error" role="alert">You are offline, so your latest changes are not saved yet. Keep this tab open until they save.</p>}
@@ -95,6 +105,7 @@ export default function App() {
         </div>
         <CourseBar />
       </main>
+      </div>
     </div>
   )
 }
