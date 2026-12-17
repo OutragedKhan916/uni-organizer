@@ -5,7 +5,8 @@ import { Drawer, Field, PageHeader, useSlashFocus } from '../components/ui'
 import WeekView, { colored, type Entry } from '../components/WeekView'
 import { addDays, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents, type CalendarEvent } from '../lib/google'
-import { IMPORT_PLACEHOLDER } from '../lib/import-schedule'
+import { planCalendar } from '../lib/calendar-plan'
+import { resendSchedule } from '../lib/import-schedule'
 import { parseOfficeHours } from '../lib/office-hours'
 import { useStore } from '../lib/store'
 import type { Task } from '../lib/types'
@@ -14,7 +15,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const VISIBLE = 3
 
 export default function CalendarPage() {
-  const { data } = useStore()
+  const { data, update } = useStore()
   const [view, setView] = useState<'week' | 'month'>('week')
   const [anchor, setAnchor] = useState(() => new Date())
   const [query, setQuery] = useState('')
@@ -23,10 +24,11 @@ export default function CalendarPage() {
   const [drawer, setDrawer] = useState<{ task?: Task; due?: string } | null>(null)
   const [preview, setPreview] = useState<CalendarEvent | null>(null)
   const [dayList, setDayList] = useState('')
-  const [importNote, setImportNote] = useState('')
+  const [imported, setImported] = useState(false)
   const search = useSlashFocus()
   const term = data.settings.currentSemester
   const needsDates = !data.settings.terms?.[term] && data.courses.some((c) => c.semester === term && c.schedule.trim())
+  const hasTimes = data.courses.some((c) => c.semester === term && (c.schedule.trim() || c.officeHours?.trim()))
   const unread = data.courses
     .filter((c) => c.semester === data.settings.currentSemester && [c.schedule, c.officeHours].some((t) => t?.trim() && !parseOfficeHours(t)))
     .map((c) => c.code)
@@ -62,6 +64,17 @@ export default function CalendarPage() {
     else setPreview(entry.event ?? null)
   }
   const reset = () => { setShow('all'); setQuery('') }
+  const importSchedule = () => {
+    update(resendSchedule)
+    setImported(true)
+    // Calendar sync sends the changes as soon as it is connected.
+    if (!google.connected) google.connect()
+  }
+  const waiting = imported ? planCalendar(data, new Date()).length : 0
+  const importNote = !imported ? ''
+    : waiting ? `Adding your schedule to Google Calendar: ${waiting} left.`
+    : hasTimes ? 'Your schedule is on Google Calendar.'
+    : `No class times or office hours are saved for ${term}. Add them to a course first.`
   const chip = (entry: Entry) => (
     <button
       key={entry.id}
@@ -98,7 +111,7 @@ export default function CalendarPage() {
         ) : <Link className="btn push" to="/settings">Set up Google Calendar</Link>}
       </div>
       <div className="actions">
-        <button className="btn" onClick={() => setImportNote(IMPORT_PLACEHOLDER)}>Import schedule</button>
+        {google.configured && <button className="btn" onClick={importSchedule}>Import schedule</button>}
       </div>
       {needsDates && <p className="notice" role="status">Your classes are not on Google Calendar yet. <Link to="/settings">Set the semester dates</Link>.</p>}
       {importNote && <p className="notice" role="status">{importNote}</p>}
