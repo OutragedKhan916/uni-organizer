@@ -7,8 +7,8 @@ import SchemeEditor, { parseRows, rescaleRows, toRows, withAllLetters, type Sche
 import { ConfirmDialog, Field, focusFirstError, Modal, useDraft } from './ui'
 
 const splitCode = (code: string) => {
-  const m = code.trim().match(/^([A-Za-z]+)\s*(\d+)/)
-  return { subject: m ? m[1].toUpperCase().slice(0, 4) : '', number: m ? m[2].slice(0, 4) : '' }
+  const m = code.trim().match(/^([A-Za-z]+)\s*(\d+[A-Za-z]?)/)
+  return { subject: m ? m[1].toUpperCase().slice(0, 4) : '', number: m ? m[2].toUpperCase().slice(0, 5) : '' }
 }
 
 export default function CourseDrawer({ course, semester, onClose }: { course?: Course; semester?: string; onClose: () => void }) {
@@ -41,7 +41,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
   const parsed = parseRows(form.scheme, safeTotal)
   const errors = {
     subject: /^[A-Z]{3,4}$/.test(form.subject) ? '' : 'Enter the 3 or 4 letters of the subject, such as MTH.',
-    number: /^\d{3,4}$/.test(form.number) ? '' : 'Enter the 3 or 4 digit course number, such as 103.',
+    number: /^\d{3,4}[A-Z]?$/.test(form.number) ? '' : 'Enter the 3 or 4 digit course number, such as 103.',
     credits: form.credits.trim() && credits >= 0 && credits <= 30 ? '' : 'Enter credit hours from 0 to 30.',
     totalPoints: !isPoints || (form.totalPoints.trim() && totalPoints > 0 && totalPoints <= 100000) ? '' : 'Enter the total points in the course, such as 500.',
     scheme: parsed.error,
@@ -98,7 +98,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
             </div>
             <div data-invalid={Boolean(errors.number)}>
               <Field label="Course Number:" placeholder="103" error={errors.number} submitted={submitted}
-                value={form.number} onChange={(v) => set({ number: v.replace(/\D/g, '').slice(0, 4) })} />
+                value={form.number} onChange={(v) => set({ number: v.toUpperCase().replace(/[^\dA-Z]/g, '').slice(0, 5) })} />
             </div>
             <div data-invalid={Boolean(errors.credits)}>
               <Field label="GPA Credit Hours:" type="number" value={form.credits} onChange={(v) => set({ credits: v })} submitted={submitted} error={errors.credits}

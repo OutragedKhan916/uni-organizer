@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CourseDrawer from '../components/CourseDrawer'
 import CourseGauge from '../components/CourseGauge'
+import ImportSyllabus from '../components/ImportSyllabus'
 import { download, Modal, toCsv } from '../components/ui'
 import { decodeShare } from '../lib/course-edit'
 import { courseStats, semesterProgress } from '../lib/gpa'
@@ -11,6 +13,7 @@ export default function Courses() {
   const { data, update } = useStore()
   const { scale, currentSemester, priorGpa, priorCredits } = data.settings
   const [params, setParams] = useSearchParams()
+  const [importing, setImporting] = useState(false)
   const shared = params.get('share')
   const offered = shared ? decodeShare(shared, data.settings.currentSemester, newId) : null
   const close = () => setParams({}, { replace: true })
@@ -56,7 +59,11 @@ export default function Courses() {
           <button className="btn" onClick={add}>Add a course</button>
         </div>
       )}
-      {data.courses.length > 0 && <div className="actions export-row"><button className="btn quiet" onClick={exportCsv}>Export grades CSV</button></div>}
+      <div className="actions export-row">
+        <button className="btn" onClick={() => setImporting(true)}>Import syllabus</button>
+        {data.courses.length > 0 && <button className="btn quiet" onClick={exportCsv}>Export grades CSV</button>}
+      </div>
+      {importing && <ImportSyllabus onClose={() => setImporting(false)} />}
 
       {shared !== null && (
         <Modal title={offered ? `Add ${offered.code}?` : 'This link did not work'} onClose={close}>

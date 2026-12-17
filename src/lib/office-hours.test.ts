@@ -18,6 +18,13 @@ describe('parseOfficeHours', () => {
   it('takes bare small hours as the afternoon', () => {
     assert.deepEqual(parseOfficeHours('Wed 2-4'), [{ days: [3], start: '14:00', end: '16:00' }])
   })
+  it('reads university day letters', () => {
+    assert.deepEqual(parseOfficeHours('TR: 12:30 – 01:45 pm'), [{ days: [2, 4], start: '12:30', end: '13:45' }])
+    assert.deepEqual(parseOfficeHours('MWF 10-11 am; U 1-2'), [
+      { days: [1, 3, 5], start: '10:00', end: '11:00' },
+      { days: [0], start: '13:00', end: '14:00' },
+    ])
+  })
   it('refuses text without a day or a time', () => {
     assert.equal(parseOfficeHours('By appointment'), null)
     assert.equal(parseOfficeHours('2-3 pm'), null)

@@ -10,10 +10,13 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 
 const serve = process.argv.includes('--serve')
 const options = {
-  entryPoints: { app: 'src/main.tsx' },
+  // The PDF reader runs in its own worker file.
+  entryPoints: { app: 'src/main.tsx', 'pdf.worker': 'pdfjs-dist/legacy/build/pdf.worker.min.mjs' },
   outdir: 'dist',
   bundle: true,
   format: 'esm',
+  // Lets the PDF reader load only when it is used.
+  splitting: true,
   target: 'es2022',
   jsx: 'automatic',
   minify: !serve,

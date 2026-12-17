@@ -6,6 +6,7 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 
 - To-dos and homework with due dates, course tags, search, filters and CSV export
 - Courses with instructor, room, class times and notes
+- Import a PDF or Word syllabus: it is read in your browser, and you check the details before saving
 - Weighted grades per course with current, best-possible and worst-case results
 - GPA page with semester and overall gauges, best and worst cases, and a grading scheme per course
 - Week and month calendar showing task due dates and your Google Calendar events in their own colours

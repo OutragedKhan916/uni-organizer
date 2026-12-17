@@ -2,6 +2,9 @@ export type Slot = { days: number[]; start: string; end: string }
 
 const DAY = '(sunday|sun|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat)s?'
 const DAY_INDEX: Record<string, number> = { su: 0, mo: 1, tu: 2, we: 3, th: 4, fr: 5, sa: 6 }
+/** University day letters, such as TR (Tuesday and Thursday) or MWF. Capitals only, so words are not mistaken for days. */
+const LETTERS = /\b[UMTWRF]+\b/g
+const LETTER_INDEX: Record<string, number> = { U: 0, M: 1, T: 2, W: 3, R: 4, F: 5 }
 const TIME = '(\\d{1,2})(?::(\\d{2}))?\\s*([ap]\\.?m\\.?)?'
 const RANGE = new RegExp(`${TIME}\\s*(?:-|–|—|to)\\s*${TIME}`, 'i')
 
@@ -40,6 +43,7 @@ function slot(text: string): Slot | null {
     return ' '
   })
   for (const match of rest.matchAll(new RegExp(`\\b${DAY}\\b`, 'gi'))) days.add(dayOf(match[1]))
+  for (const [letters] of rest.matchAll(LETTERS)) for (const letter of letters) days.add(LETTER_INDEX[letter])
   return days.size ? { days: [...days].sort((a, b) => a - b), start: clock(start), end: clock(end) } : null
 }
 
