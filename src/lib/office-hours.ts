@@ -23,7 +23,9 @@ function slot(text: string): Slot | null {
   if (!time) return null
   const [, h1, m1 = '0', s1 = '', h2, m2 = '0', s2 = ''] = time
   const endSuffix = s2.charAt(0).toLowerCase()
-  const end = minutes(Number(h2), Number(m2), endSuffix)
+  let end = minutes(Number(h2), Number(m2), endSuffix)
+  // "11:00 am - 12:15 am" is a slip for noon: nobody holds office hours at midnight.
+  if (Number(h2) === 12 && endSuffix === 'a') end = 12 * 60 + Number(m2)
   // "2-3 pm" shares the suffix; "11-1 pm" starts in the morning.
   let start = minutes(Number(h1), Number(m1), s1.charAt(0).toLowerCase() || endSuffix)
   if (!s1 && endSuffix && start !== null && end !== null && start >= end) {

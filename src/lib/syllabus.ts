@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEME } from './gpa'
 import { parseOfficeHours } from './office-hours'
 import type { Grade } from './types'
 
@@ -39,7 +40,7 @@ function courseTitle(lines: string[], fileName: string) {
 }
 
 function term(text: string, fileName: string) {
-  const m = text.match(/\b(spring|summer|fall|winter)\s*(20\d{2})\b/i)
+  const m = `${text}\n${fileName}`.match(/(?<![a-z])(spring|summer|fall|winter)[\s_-]*(20\d{2})(?!\d)/i)
   if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}`
   // File names such as "F26-CMP220L-Syllabus".
   const short = fileName.match(/(?:^|[^A-Za-z])(F|S|SU)(\d{2})(?!\d)/i)
@@ -100,6 +101,23 @@ function classSections(lines: string[]): Section[] {
   })
 }
 
+const FULL_DATE = new RegExp(`\\b${MONTH}\\s+(\\d{1,2}),?\\s+(20\\d{2})\\b`, 'gi')
+const dateKey = (year: string | number, month: string, day: string | number) =>
+  `${year}-${String(MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+
+/** Full dates beside a weights row, and on the date-only lines under it: one task for each. */
+function tableDates(lines: string[], names: string[]) {
+  return names.flatMap((name) => {
+    const at = lines.findIndex((l) => clean(l).replace(/\s*\|\s*/g, ' ').startsWith(name) && /%/.test(l))
+    if (at < 0) return []
+    const dates = [...lines[at].matchAll(FULL_DATE)]
+    for (let i = at + 1; i < lines.length && !clean(lines[i].replace(FULL_DATE, '')); i++) dates.push(...lines[i].matchAll(FULL_DATE))
+    const title = name.replace(/\s*\([^)]*\)/g, '').trim()
+    const one = title.replace(/zzes\b/i, 'z').replace(/s\b/i, '')
+    return dates.map((m, i) => ({ title: dates.length > 1 ? `${one} ${i + 1}` : title, date: dateKey(m[3], m[1], m[2]) }))
+  })
+}
+
 /** The rows of the weights table, from its "Weight" heading to its total or the next heading. */
 function weights(lines: string[]) {
   const from = lines.findIndex((l) => /\bweight\b|grading (?:distribution|breakdown)|grade distribution/i.test(l))
@@ -121,6 +139,14 @@ function weights(lines: string[]) {
 function gradeScale(text: string): Grade[] {
   const rows = text.matchAll(/(\d{2}(?:\.\d+)?)\s*[–—-]\s*\d{2,3}(?:\.\d+)?\s*\|\s*([0-4](?:\.\d+)?)\s*\|\s*([ABCD][+−-]?)(?![A-Za-z])/g)
   const scale = [...rows].map((m) => ({ letter: m[3].replace('−', '-'), min: Number(m[1]), points: Number(m[2]) }))
+  if (!scale.length) {
+    // "A- | >=91 and < 95": the syllabus gives no grade points, so the usual ones are used.
+    for (const [, letter, min] of text.matchAll(/^\s*([ABCD][+−-]?)\s*\|?\s*(?:>=|≥)\s*(\d{2}(?:\.\d+)?)/gm)) {
+      const name = letter.replace('−', '-')
+      const points = DEFAULT_SCHEME.find((g) => g.letter === name)?.points
+      if (points !== undefined) scale.push({ letter: name, min: Number(min), points })
+    }
+  }
   // A partly read scale would grade wrongly, so take it only when most of it is there.
   return scale.length < 5 ? [] : [...scale.sort((a, b) => b.min - a.min), { letter: 'F', min: 0, points: 0 }]
 }
@@ -147,11 +173,23 @@ function gradeCount(name: string, lines: string[]): { count?: number; drop?: num
   if (best && Number(best[2]) > Number(best[1])) return { count: Number(best[2]), drop: Number(best[2]) - Number(best[1]), countFrom: 'stated' }
   const drop = new RegExp(`(?:lowest\\s+(?:\\w+\\s+)?(?:${any})[^.\\n]*dropped|drop[^.\\n]*lowest\\s+(?:\\w+\\s+)?(?:${any}))`, 'i').test(text) ? 1 : 0
 
+  // "Quizzes (x 3)" in the weights table itself.
+  const times = Number(name.match(/\(\s*[x×]\s*(\d{1,2})\s*\)|\b(\d{1,2})\s*[x×]\s*\)/i)?.slice(1).find(Boolean) ?? 0)
+  if (times > 1) return { count: times, ...(drop ? { drop } : {}), countFrom: 'stated' }
+  // A lab schedule lists one session per row.
+  const labsAt = kinds.some((k) => k.one === 'lab') ? lines.findIndex((l) => /schedule of lab/i.test(l)) : -1
+  if (labsAt >= 0) {
+    const rest = lines.slice(labsAt + 1)
+    const stop = rest.findIndex((l) => /^\d{1,2}\.\s|evaluation|policy/i.test(l))
+    const rows = rest.slice(0, stop < 0 ? undefined : stop).filter((l) => /\bweek of\b/i.test(l)).length
+    if (rows > 1 && rows <= 50) return { count: rows, ...(drop ? { drop } : {}), countFrom: 'schedule' }
+  }
+
   let total = 0
   let countFrom: 'stated' | 'schedule' = 'stated'
   for (const kind of kinds) {
     // "10 quizzes" or "Quizzes (10 x 2%)", but not "Week 4 quizzes" or "Quizzes (15%)".
-    const stated = text.match(new RegExp(`(?<!week )\\b(\\d{1,2})\\s+(?:\\w+\\s+)?(?:${kind.many})\\b`, 'i'))
+    const stated = text.match(new RegExp(`(?<!week )(?<!section )\\b(\\d{1,2})[ \\t]+(?:\\w+[ \\t]+)?(?:${kind.many})\\b`, 'i'))
       ?? text.match(new RegExp(`(?:${kind.many})\\s*\\(\\s*(\\d{1,2})(?!\\d|\\.|\\s*%)`, 'i'))
     if (stated) { total += Number(stated[1]); continue }
     const numbered = new Set(schedule.flatMap((l) => [...l.matchAll(new RegExp(`\\b(?:${kind.one})\\s*#?\\s*(\\d{1,2})\\b`, 'gi'))].map((m) => Number(m[1]))))
@@ -185,18 +223,20 @@ function examDates(lines: string[], semester: string) {
 export function parseSyllabus(lines: string[], fileName = ''): Syllabus {
   const text = lines.join('\n')
   const semester = term(text, fileName)
+  const assessments = weights(lines)
+  const listed = tableDates(lines, assessments.map((a) => a.name))
   return {
     ...courseTitle(lines, fileName),
     // AUS writes lecture-lab-credit hours, such as 3-0-3.
-    credits: first(text, /(?:^|\|)\s*\d-\d-(\d)\s*(?:$|\|)/m) || first(text, /credit(?: hour)?s?\s*:\s*(\d)\b/i),
+    credits: first(text, /(?:^|\|)\s*\d-\d-(\d)\s*(?:$|\|)/m) || first(text, /credit(?: hour)?s?\s*:\s*(\d)\b/i) || first(text, /\b(\d)\s+credit\s+hours?\b/i),
     semester,
     instructor: instructorName(lines),
     email: text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)?.[0] ?? '',
     office: officeRoom(lines),
     officeHours: officeHoursText(lines),
     sections: classSections(lines),
-    assessments: weights(lines).map((a) => ({ ...a, ...gradeCount(a.name, lines) })),
+    assessments: assessments.map((a) => ({ ...a, ...gradeCount(a.name, lines) })),
     scale: gradeScale(text),
-    dates: examDates(lines, semester),
+    dates: listed.length ? listed : examDates(lines, semester),
   }
 }

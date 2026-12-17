@@ -88,6 +88,27 @@ describe('grade counts', () => {
   })
 })
 
+describe('numbered-section syllabus', () => {
+  it('reads cutoffs, counts, office hours and table dates', () => {
+    const s = parseSyllabus([
+      'ABC 221 – Sample Systems', '4 credit hours, 3 contact hours per week.',
+      'Office Hours:', 'Monday: | 9:30 AM – 11:45 AM', 'Tuesday: | 11:00 AM – 12:15 AM', '5. Course Description:',
+      '10. Schedule of Laboratory:', 'Assignment | Due Date', 'Gates | 1 week of classes', 'Adders | 2 week of classes',
+      '12. Student Evaluation:', 'Assessment | Weight | Due Date', 'Labs | 10 % | c.f. Section 10',
+      'Quizzes (x 3) | 10% | September 22, 2026', 'October 22, 2026', 'November 19, 2026',
+      'Midterm #1 Exam | 20% | September 30, 2026', 'Final Exam | 40% | TBA',
+      'A | >=95', 'A- | >=91 and < 95', 'B+ | >=86 to <91', 'B | >=82 to <86', 'B- | >=77 to <82', 'F | <53',
+    ], 'Syllabus-ABC221-Fall-2026.pdf')
+    assert.deepEqual([s.credits, s.semester], ['4', 'Fall 2026'])
+    assert.equal(s.officeHours, 'Monday: 9:30 AM – 11:45 AM; Tuesday: 11:00 AM – 12:15 AM')
+    assert.deepEqual(s.assessments.map((a) => a.count), [2, 3, undefined, undefined])
+    assert.deepEqual(s.scale.map((g) => `${g.letter} ${g.min}`), ['A 95', 'A- 91', 'B+ 86', 'B 82', 'B- 77', 'F 0'])
+    assert.deepEqual(s.dates.map((d) => `${d.title} ${d.date}`), [
+      'Quiz 1 2026-09-22', 'Quiz 2 2026-10-22', 'Quiz 3 2026-11-19', 'Midterm #1 Exam 2026-09-30',
+    ])
+  })
+})
+
 describe('syllabus files', () => {
   it('reads Word paragraphs and table rows', () => {
     const xml = '<w:p><w:r><w:t>Fish &amp; </w:t></w:r><w:r><w:t xml:space="preserve">chips</w:t></w:r></w:p>' +
