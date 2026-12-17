@@ -42,7 +42,7 @@ function TermSection() {
   return (
     <section id="terms" className="panel section">
       <h2>Semester dates</h2>
-      <p className="muted">Classes repeat on Google Calendar between these days. They save once both are filled in.</p>
+      <p className="muted">Classes repeat on Google Calendar between these days. They save once both are filled in. Empty both to remove them.</p>
       {names.map((name) => <TermDates key={name} name={name} />)}
     </section>
   )
@@ -157,7 +157,13 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
   }
   const replace = (next: Data, text: string) => {
     // The list of events already on Google Calendar is kept, so the ones no longer wanted get removed.
-    update((d) => ({ ...next, calendar: { ...next.calendar, ...d.calendar }, calendars: { ...next.calendars, ...d.calendars } }))
+    // Only this account's own record of events is trusted: a file must not be able to name events to change or delete.
+    update((d) => ({
+      ...next,
+      tasks: next.tasks.map((t) => (t.eventId && !d.calendar?.[t.eventId] ? { ...t, eventId: undefined, eventKey: undefined } : t)),
+      calendar: d.calendar,
+      calendars: d.calendars,
+    }))
     setMessage({ text, error: false })
     onReplace()
   }
