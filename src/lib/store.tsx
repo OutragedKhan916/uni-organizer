@@ -39,10 +39,20 @@ export function parseData(input: unknown): Data {
   for (const t of raw.tasks.map(obj)) if (str(t.eventId)) calendar[str(t.eventId)] = { key: str(t.eventKey) }
   for (const [id, entry] of Object.entries(obj(raw.calendar))) {
     const e = obj(entry)
-    calendar[id] = { key: str(e.key), ...(str(e.from) ? { from: str(e.from) } : {}) }
+    calendar[id] = {
+      key: str(e.key), ...(str(e.from) ? { from: str(e.from) } : {}),
+      ...(e.cal === 'classes' || e.cal === 'office' ? { cal: e.cal } : {}),
+    }
   }
+  const made = obj(raw.calendars)
+  const calendars = { ...(str(made.classes) ? { classes: str(made.classes) } : {}), ...(str(made.office) ? { office: str(made.office) } : {}) }
+  const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
+  const terms = Object.fromEntries(Object.entries(obj(s.terms))
+    .map(([name, t]) => [name, { start: str(obj(t).start), end: str(obj(t).end) }] as const)
+    .filter(([, t]) => isDay(t.start) && isDay(t.end)))
   return {
     ...(Object.keys(calendar).length ? { calendar } : {}),
+    ...(Object.keys(calendars).length ? { calendars } : {}),
     version: 1,
     courses: raw.courses.map(obj).map((c): Course => ({
       id: str(c.id) || newId(),
@@ -73,6 +83,7 @@ export function parseData(input: unknown): Data {
       ...(str(c.office) ? { office: str(c.office) } : {}),
       ...(str(c.officeHours) ? { officeHours: str(c.officeHours) } : {}),
       ...(str(c.email) ? { email: str(c.email) } : {}),
+      ...(str(c.color) ? { color: str(c.color) } : {}),
     })),
     tasks: raw.tasks.map(obj).map((t): Task => ({
       id: str(t.id) || newId(),
@@ -92,6 +103,7 @@ export function parseData(input: unknown): Data {
       transferCredits: num(s.transferCredits),
       scale: scale.length ? scale : base.settings.scale,
       googleClientId: str(s.googleClientId),
+      ...(Object.keys(terms).length ? { terms } : {}),
       semesters: (Array.isArray(s.semesters) ? s.semesters : []).map((n) => str(n)).filter(Boolean),
     },
   }

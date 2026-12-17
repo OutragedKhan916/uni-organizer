@@ -10,7 +10,7 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 - Weighted grades per course with current, best-possible and worst-case results
 - GPA page with semester and overall gauges, best and worst cases, and a grading scheme per course
 - Week and month calendar showing task due dates and your Google Calendar events in their own colours
-- Dated tasks and weekly office hours are kept on Google Calendar: adding, editing and deleting in the app updates it
+- Dated tasks, class times and office hours are kept on Google Calendar, with separate calendars for classes and office hours and a colour per subject: adding, editing and deleting in the app updates it
 - Light and dark mode, usable on phones
 
 ## Your data
@@ -69,7 +69,7 @@ Without this, each saved task with a due date still has a link that opens a pref
 
 The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
-The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, whatever you add, change or delete in the app is sent to your main calendar: dated tasks (with a reminder the day before) and office hours (weekly, for 16 weeks). Changes made while disconnected wait until you connect again. Changes made in Google Calendar show after you press refresh; they do not change your tasks.
+The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, whatever you add, change or delete in the app is sent to your main calendar: dated tasks (with a reminder the day before) class times and office hours. Class times and office hours go on two calendars of their own, **Class schedule** and **Office hours**, so you can show or hide each, in a colour you pick per course. Classes repeat between the first and last day you set on the Calendar page; office hours use those dates too, or run for 16 weeks without them. Changes made while disconnected wait until you connect again. Changes made in Google Calendar show after you press refresh; they do not change your tasks.
 
 ## Tech stack
 

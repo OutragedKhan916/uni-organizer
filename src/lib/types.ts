@@ -22,6 +22,8 @@ export type Course = {
   office?: string
   officeHours?: string
   email?: string
+  /** Google Calendar colour ID for this subject. */
+  color?: string
   /** Official letter grade. When set it overrides the calculated grade. */
   finalLetter: string
   /** 'percent': items have a % weight and a % score. 'points': items have points possible and points earned. */
@@ -65,10 +67,14 @@ export type Settings = {
   googleClientId: string
   /** Semesters added by hand, so one with no courses yet still shows up. */
   semesters?: string[]
+  /** First and last day of classes (YYYY-MM-DD), by semester name. */
+  terms?: Record<string, { start: string; end: string }>
 }
 
 export type Data = {
   version: 1; courses: Course[]; tasks: Task[]; settings: Settings
   /** The Google events the app has made, by event ID: what each last received, and when a series starts. */
-  calendar?: Record<string, { key: string; from?: string }>
+  calendar?: Record<string, { key: string; from?: string; cal?: 'classes' | 'office' }>
+  /** Google IDs of the calendars the app has made. */
+  calendars?: { classes?: string; office?: string }
 }

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { courseColor, nextColor } from '../lib/colors'
 import { DEFAULT_SCHEME } from '../lib/gpa'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Course } from '../lib/types'
+import ColorPicker from './ColorPicker'
 import SchemeEditor, { parseRows, rescaleRows, toRows, withAllLetters, type SchemeRow } from './SchemeEditor'
 import { ConfirmDialog, Field, focusFirstError, Modal, useDraft } from './ui'
 
@@ -27,6 +29,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     ...splitCode(course?.code ?? ''), credits: String(course?.credits ?? 3),
     totalPoints: String(startTotal), rowsTotal: startTotal, scheme: startRows,
     custom: Boolean(course?.scheme.length),
+    color: course ? courseColor(course) : nextColor(data.courses),
   }
   const [form, set, clear] = useDraft(`course:${course?.id ?? `new:${semester ?? ''}`}`, initial)
   const [submitted, setSubmitted] = useState(false)
@@ -60,6 +63,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
     const scheme = followsGlobal ? [] : parsed.scheme
     const next: Course = {
       ...course,
+      color: form.color,
       id: course?.id ?? newId(), code: `${form.subject} ${form.number}`, name: course?.name ?? '', credits,
       semester: termName, instructor: course?.instructor ?? '', room: course?.room ?? '', schedule: course?.schedule ?? '', notes: course?.notes ?? '',
       basis: isPoints ? 'points' : 'percent', totalPoints: isPoints ? totalPoints : 100, scheme,
@@ -109,6 +113,7 @@ export default function CourseDrawer({ course, semester, onClose }: { course?: C
                 <Field label="Total points in the course:" type="number" value={form.totalPoints} onChange={changeTotal} error={errors.totalPoints} submitted={submitted} />
               </div>
             )}
+            <ColorPicker value={form.color} onChange={(color) => set({ color })} />
           </div>
 
           <div className="course-cutoffs" data-invalid={Boolean(errors.scheme)}>

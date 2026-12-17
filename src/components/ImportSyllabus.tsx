@@ -1,10 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { nextColor } from '../lib/colors'
 import { formatDay, todayKey } from '../lib/date'
 import { newId, useStore } from '../lib/store'
 import { parseSyllabus, type Syllabus } from '../lib/syllabus'
 import { docxLines, pdfLines } from '../lib/syllabus-file'
 import type { Course, Task } from '../lib/types'
+import ColorPicker from './ColorPicker'
 import { Field, focusFirstError, Modal } from './ui'
 
 async function readLines(file: File) {
@@ -61,6 +63,8 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
     code: found.code, name: found.name, credits: found.credits, semester: found.semester || data.settings.currentSemester,
     instructor: found.instructor, email: found.email, office: found.office, officeHours: found.officeHours,
     section: found.sections.length === 1 ? '0' : '',
+    schedule: found.sections.length === 1 ? found.sections[0].schedule : '', room: found.sections.length === 1 ? found.sections[0].room : '',
+    color: nextColor(data.courses),
   })
   const [items, setItems] = useState(() => found.assessments.map((a) => ({
     id: newId(), name: a.name, weight: String(a.weight),
@@ -89,11 +93,10 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
     e.preventDefault()
     setSubmitted(true)
     if (Object.values(errors).some(Boolean) || items.some((a) => badWeight(a.weight) || badCount(a) || badDrop(a))) return focusFirstError(e.currentTarget)
-    const section = form.section === '' ? undefined : found.sections[Number(form.section)]
     const course: Course = {
       id: newId(), code, name: form.name.trim(), credits, semester: form.semester.trim(),
       instructor: form.instructor.trim(), email: form.email.trim(), office: form.office.trim(), officeHours: form.officeHours.trim(),
-      schedule: section?.schedule ?? '', room: section?.room ?? '', notes: '', finalLetter: '',
+      schedule: form.schedule.trim(), room: form.room.trim(), color: form.color, notes: '', finalLetter: '',
       basis: 'percent', totalPoints: 100, scheme: found.scale,
       assessments: items.map((a) => ({
         id: a.id, name: a.name.trim(), weight: Number(a.weight), score: null,
@@ -108,7 +111,7 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
     navigate(`/courses/${encodeURIComponent(course.id)}`)
   }
 
-  const text = (key: 'code' | 'name' | 'credits' | 'semester' | 'instructor' | 'email' | 'office' | 'officeHours', label: string) => {
+  const text = (key: 'code' | 'name' | 'credits' | 'semester' | 'instructor' | 'email' | 'office' | 'officeHours' | 'schedule' | 'room', label: string) => {
     const error = key === 'code' || key === 'credits' || key === 'semester' ? errors[key] : ''
     return (
       <div data-invalid={Boolean(error)}>
@@ -126,9 +129,12 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
       <div className="field-row">{text('email', 'Email')}{text('office', 'Office')}</div>
       {text('officeHours', 'Office hours')}
       {found.sections.length > 0 && (
-        <Field label="Your section" value={form.section} onChange={(section) => set({ section })}
+        <Field label="Your section" value={form.section}
+          onChange={(section) => set({ section, schedule: found.sections[Number(section)]?.schedule ?? '', room: found.sections[Number(section)]?.room ?? '' })}
           options={[['', 'Choose later'], ...found.sections.map((s, i): [string, string] => [String(i), `${s.name} · ${s.schedule}`])]} />
       )}
+      <div className="field-row">{text('schedule', 'Class times')}{text('room', 'Room')}</div>
+      <ColorPicker value={form.color} onChange={(color) => set({ color })} />
 
       <h3>Graded work</h3>
       {items.map((a, i) => (

@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { taskEventId } from './calendar-plan'
+import { CALENDAR_NAMES, taskEventId, type CalendarKind } from './calendar-plan'
+import { courseColor, EVENT_COLORS } from './colors'
 import { addDays, fromKey, toKey } from './date'
 import { useStore } from './store'
 import type { Slot } from './office-hours'
 import type { Course, Task } from './types'
 
-// The second scope only lists your calendars and their colours.
-const SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+// Events on your calendars, your calendar list with its colours, and calendars the app itself makes.
+const SCOPE = ['calendar.events', 'calendar.calendarlist.readonly', 'calendar.app.created']
+  .map((s) => `https://www.googleapis.com/auth/${s}`).join(' ')
 const CALENDARS = 'https://www.googleapis.com/calendar/v3/users/me/calendarList'
-/** Google's event colours, by the `colorId` an event carries. */
-const EVENT_COLORS: Record<string, string> = {
-  1: '#7986cb', 2: '#33b679', 3: '#8e24aa', 4: '#e67c73', 5: '#f6bf26', 6: '#f4511e',
-  7: '#039be5', 8: '#616161', 9: '#3f51b5', 10: '#0b8043', 11: '#d50000',
-}
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 const EXPIRED = 'Your Google session ended. Connect Google Calendar again.'
 
@@ -38,7 +35,7 @@ declare global {
 
 // The access token is kept on this device so a reload stays connected, until Google expires it
 // (about an hour) or the person signs out. Renewing it needs a click.
-const KEY = 'google-token'
+const KEY = 'google-token-2'
 function savedToken(): Token | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Token | null
@@ -193,7 +190,7 @@ export function toEvent(e: ApiEvent, calendarColor = ''): CalendarEvent | null {
     days,
     time: allDay ? 'All day' : start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
     link: e.htmlLink ?? '',
-    color: EVENT_COLORS[e.colorId ?? ''] ?? calendarColor,
+    color: EVENT_COLORS[e.colorId ?? '']?.hex ?? calendarColor,
     from: allDay ? null : start.getTime(),
     to: allDay ? null : new Date(e.end?.dateTime ?? start).getTime(),
   }
@@ -202,10 +199,10 @@ export function toEvent(e: ApiEvent, calendarColor = ''): CalendarEvent | null {
 type Calendar = { id: string; backgroundColor?: string; selected?: boolean; primary?: boolean }
 
 /** The calendars ticked in Google Calendar. Falls back to the main one if listing is not allowed. */
-async function listCalendars(): Promise<Calendar[]> {
+async function listCalendars(own: string[]): Promise<Calendar[]> {
   try {
     const body = (await request(CALENDARS)) as { items?: Calendar[] }
-    const shown = (body.items ?? []).filter((c) => c.selected || c.primary)
+    const shown = (body.items ?? []).filter((c) => c.selected || c.primary || own.includes(c.id))
     if (shown.length) return shown
   } catch (e) {
     if ((e as Error).message === EXPIRED) throw e
@@ -219,6 +216,9 @@ export function useCalendarEvents(from: string, to: string) {
   const [state, setState] = useState<{ events: CalendarEvent[]; loading: boolean; error: string }>({ events: [], loading: false, error: '' })
   const [attempt, setAttempt] = useState(0)
   const changed = useSyncExternalStore(watch, () => revision)
+  const { data } = useStore()
+  // The app's own calendars are shown even before Google ticks them.
+  const own = Object.values(data.calendars ?? {}).join(' ')
 
   useEffect(() => {
     // An expired session keeps its message; there is nothing to fetch without a token.
@@ -231,7 +231,7 @@ export function useCalendarEvents(from: string, to: string) {
     setState((s) => ({ events: s.events, loading: true, error: '' }))
     ;(async () => {
       const events: CalendarEvent[] = []
-      for (const calendar of await listCalendars()) {
+      for (const calendar of await listCalendars(own.split(' '))) {
         let page = ''
         do {
           const params = new URLSearchParams({
@@ -259,7 +259,7 @@ export function useCalendarEvents(from: string, to: string) {
     return () => {
       cancelled = true
     }
-  }, [google.token, from, to, attempt, changed])
+  }, [google.token, from, to, attempt, changed, own])
 
   return { ...state, reload: () => setAttempt((n) => n + 1), google }
 }
@@ -301,42 +301,59 @@ export async function saveEvent(task: Task): Promise<string> {
 
 const WEEKS = 16
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+const eventsOf = (calendarId: string) => `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`
 
-/** A weekly event for one office hours slot, starting at its next day. */
-export function officeEvent(course: Course, slot: Slot, today: Date, timeZone: string) {
-  let first = today
+/**
+ * A weekly event for one class or office hours slot, from its first day on or after `from`.
+ * It runs to `until`, or for 16 weeks. Null when no day falls in between.
+ */
+export function weeklyEvent(kind: CalendarKind, course: Course, slot: Slot, from: string, until: string | undefined, timeZone: string) {
+  let first = fromKey(from)
   while (!slot.days.includes(first.getDay())) first = addDays(first, 1)
+  if (until && toKey(first) > until) return null
   const at = (time: string) => ({ dateTime: `${toKey(first)}T${time}:00`, timeZone })
-  const details = [
-    ['Instructor', course.instructor], ['Email', course.email], ['Office', course.office],
-    ['Office hours', course.officeHours], ['Class room', course.room], ['Class times', course.schedule], ['Notes', course.notes],
-  ]
+  const office = kind === 'office'
+  const details = office
+    ? [['Instructor', course.instructor], ['Email', course.email], ['Office', course.office], ['Office hours', course.officeHours]]
+    : [['Course', course.name], ['Instructor', course.instructor], ['Room', course.room]]
+  const end = until ? `UNTIL=${until.replaceAll('-', '')}T235959Z` : `COUNT=${WEEKS * slot.days.length}`
   return {
     status: 'confirmed',
-    summary: `Office hours: ${course.code}${course.instructor ? ` (${course.instructor})` : ''}`,
-    location: course.office ?? '',
+    summary: office ? `Office hours: ${course.code}${course.instructor ? ` (${course.instructor})` : ''}` : course.code,
+    location: (office ? course.office : course.room) ?? '',
     description: details.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join('\n'),
+    colorId: courseColor(course),
     start: at(slot.start),
     end: at(slot.end),
-    recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${slot.days.map((d) => BYDAY[d]).join(',')};COUNT=${WEEKS * slot.days.length}`],
+    recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${slot.days.map((d) => BYDAY[d]).join(',')};${end}`],
   }
 }
 
-/** Adds or updates the slot's event, in a series starting at `from` (YYYY-MM-DD). */
-export async function saveOfficeHours(course: Course, slot: Slot, id: string, from: string): Promise<void> {
-  const event = officeEvent(course, slot, fromKey(from), Intl.DateTimeFormat().resolvedOptions().timeZone)
+/** The app's calendar of this kind: the one of that name it made before, else a new one. */
+export async function findOrCreateCalendar(kind: CalendarKind): Promise<string> {
+  const summary = CALENDAR_NAMES[kind]
+  const description = 'Made by uni-organizer'
+  const list = (await request(CALENDARS)) as { items?: { id: string; summary?: string; description?: string; accessRole?: string }[] }
+  const found = list.items?.find((c) => c.summary === summary && c.description === description && c.accessRole === 'owner')
+  if (found) return found.id
+  const made = (await request('https://www.googleapis.com/calendar/v3/calendars', { method: 'POST', body: JSON.stringify({ summary, description }) })) as { id: string }
+  return made.id
+}
+
+/** Adds or updates a weekly event on the app's calendar. */
+export async function saveWeekly(calendarId: string, id: string, event: object): Promise<void> {
   try {
-    await request(API, { method: 'POST', body: JSON.stringify({ ...event, id }) })
+    await request(eventsOf(calendarId), { method: 'POST', body: JSON.stringify({ ...event, id }) })
   } catch (e) {
     if ((e as { status?: number }).status !== 409) throw e
-    await request(`${API}/${id}`, { method: 'PATCH', body: JSON.stringify(event) })
+    await request(`${eventsOf(calendarId)}/${id}`, { method: 'PATCH', body: JSON.stringify(event) })
   }
 }
 
-/** Removes an event the app made. One already gone counts as removed. */
-export async function deleteEvent(id: string): Promise<void> {
+/** Removes an event the app made, from the main calendar unless another is given. One already gone counts as removed. */
+export async function deleteEvent(id: string, calendarId = 'primary'): Promise<void> {
   try {
-    await request(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await request(`${eventsOf(calendarId)}/${encodeURIComponent(id)}`, { method: 'DELETE' })
   } catch (e) {
     const { status } = e as { status?: number }
     if (status !== 404 && status !== 410) throw e

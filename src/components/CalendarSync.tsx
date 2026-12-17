@@ -1,21 +1,41 @@
 import { useEffect, useMemo, useState } from 'react'
 import { eventKey, planCalendar, type Change } from '../lib/calendar-plan'
-import { deleteEvent, saveEvent, saveOfficeHours, touchCalendar, useGoogle } from '../lib/google'
+import { deleteEvent, findOrCreateCalendar, saveEvent, saveWeekly, touchCalendar, useGoogle, weeklyEvent } from '../lib/google'
 import { useStore } from '../lib/store'
 import type { Data } from '../lib/types'
 
 /** Sends one change to Google, then says how to record that it arrived. */
-async function send(change: Change): Promise<(data: Data) => Data> {
+async function send(change: Change, data: Data): Promise<(data: Data) => Data> {
   if (change.type === 'delete') {
-    await deleteEvent(change.id)
+    const calendarId = change.cal ? data.calendars?.[change.cal] : 'primary'
+    if (calendarId) await deleteEvent(change.id, calendarId)
     return (d) => {
       const { [change.id]: _, ...calendar } = d.calendar ?? {}
       return { ...d, calendar }
     }
   }
-  if (change.type === 'office') {
-    await saveOfficeHours(change.course, change.slot, change.id, change.from)
-    return (d) => ({ ...d, calendar: { ...d.calendar, [change.id]: { key: change.key, from: change.from } } })
+  if (change.type === 'weekly') {
+    const { id, cal, key, from, until } = change
+    // The calendar is made first and remembered, so the next pass can put events on it.
+    const calendarId = data.calendars?.[cal]
+    if (!calendarId) {
+      const made = await findOrCreateCalendar(cal)
+      return (d) => ({ ...d, calendars: { ...d.calendars, [cal]: made } })
+    }
+    const event = weeklyEvent(cal, change.course, change.slot, from, until, Intl.DateTimeFormat().resolvedOptions().timeZone)
+    try {
+      if (event) await saveWeekly(calendarId, id, event)
+      else await deleteEvent(id, calendarId)
+    } catch (e) {
+      if ((e as { status?: number }).status !== 404) throw e
+      // The calendar was deleted in Google, so forget it and everything that was on it.
+      return (d) => ({
+        ...d,
+        calendars: { ...d.calendars, [cal]: undefined },
+        calendar: Object.fromEntries(Object.entries(d.calendar ?? {}).filter(([, entry]) => entry.cal !== cal)),
+      })
+    }
+    return (d) => ({ ...d, calendar: { ...d.calendar, [id]: { key, from, cal } } })
   }
   const eventId = await saveEvent(change.task)
   const key = eventKey(change.task)
@@ -44,7 +64,7 @@ export default function CalendarSync() {
     // One at a time; a failure stops the queue until reconnected or retried.
     if (!google.token || !next || busy || error) return
     setBusy(true)
-    send(next).then(
+    send(next, data).then(
       (record) => {
         update(record)
         // Re-read Google's events once the last change is through.
@@ -52,7 +72,7 @@ export default function CalendarSync() {
       },
       (e: Error) => setFailed({ token: google.token, error: e.message }),
     ).finally(() => setBusy(false))
-  }, [google.token, next, busy, error, update])
+  }, [google.token, next, data.calendars, busy, error, update])
 
   if (error) {
     return (

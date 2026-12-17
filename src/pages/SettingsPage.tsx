@@ -89,7 +89,7 @@ function GoogleForm() {
   return (
     <section id="google" className="panel section">
       <h2>Google Calendar</h2>
-      <p className="muted">Shows your calendars, and keeps your tasks and office hours on your main one. It stays connected for about an hour, even if you reload, then needs one click to reconnect.</p>
+      <p className="muted">Shows your calendars, puts your tasks on your main one, and makes separate calendars for classes and office hours. It stays connected for about an hour, even if you reload, then needs one click to reconnect.</p>
       <details>
         <summary>Show setup steps</summary>
         <ol>
@@ -141,7 +141,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
   }
   const replace = (next: Data, text: string) => {
     // The list of events already on Google Calendar is kept, so the ones no longer wanted get removed.
-    update((d) => ({ ...next, calendar: { ...next.calendar, ...d.calendar } }))
+    update((d) => ({ ...next, calendar: { ...next.calendar, ...d.calendar }, calendars: { ...next.calendars, ...d.calendars } }))
     setMessage({ text, error: false })
     onReplace()
   }
