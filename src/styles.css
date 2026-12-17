@@ -38,7 +38,7 @@
 :root {
   --radius: 8px; --radius-small: 4px; --radius-card: 16px; --pill: 999px;
   --body: 1rem; --secondary: 0.875rem; --meta: 0.75rem;
-  --fast: 150ms; --enter: 200ms;
+  --press: 100ms; --fast: 150ms; --enter: 200ms; --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --vp-wide: 1120px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
@@ -336,15 +336,22 @@ tr.done .row-link { text-decoration: line-through; color: var(--muted); }
 dialog { color: var(--text); background: var(--surface); border: 1px solid var(--line); padding: 24px; box-shadow: var(--shadow); }
 dialog::backdrop { background: rgb(10 12 18 / 0.5); }
 dialog[open] { display: flex; flex-direction: column; gap: 16px; }
-.drawer { margin: 0 0 0 auto; width: min(440px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; border-width: 0 0 0 1px; overflow-y: auto; animation: slide var(--enter) ease-out; }
+.drawer { margin: 0 0 0 auto; width: min(440px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; border-width: 0 0 0 1px; overflow-y: auto; animation: slide var(--enter) var(--ease-out); }
 .drawer > * { flex: none; }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .drawer-head h2 { overflow-wrap: anywhere; }
 .drawer-section { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.confirm { width: min(440px, calc(100% - 32px)); border-radius: var(--radius); animation: fade var(--fast) ease-out; }
+.confirm { width: min(440px, calc(100% - 32px)); border-radius: var(--radius); animation: rise var(--fast) var(--ease-out); }
 .confirm p { overflow-wrap: anywhere; }
 @keyframes slide { from { transform: translateX(100%); } }
 @keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+dialog[open]::backdrop { animation: fade var(--fast) var(--ease-out); }
+
+/* Motion: what has just appeared fades up, and what is pressed gives a little. */
+.page > * { animation: rise var(--enter) var(--ease-out); }
+.btn, .home-tabs button { transition: transform var(--press) var(--ease-out); }
+.btn:active:not(:disabled), .home-tabs button:active { transform: scale(0.98); }
 body:has(dialog[open]) { overflow: hidden; }
 
 /* Medium */
@@ -377,7 +384,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .brand { padding: 0; }
   .sidebar .menu-toggle { display: inline-flex; }
   .sidebar nav { display: none; width: 100%; }
-  .sidebar nav.open { display: flex; }
+  .sidebar nav.open { display: flex; animation: rise var(--fast) var(--ease-out); }
   .page { padding: 24px 16px 48px; }
   .tiles.three { grid-template-columns: minmax(0, 1fr); }
   .details > div { grid-template-columns: minmax(0, 1fr); }
@@ -392,16 +399,17 @@ body:has(dialog[open]) { overflow: hidden; }
   .day-count { display: block; width: 100%; min-height: 44px; border: 0; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-strong); font: inherit; font-size: var(--meta); font-weight: 600; cursor: pointer; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawer { animation: fade var(--fast) ease-out; }
-}
-
 /* Course form */
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .more { margin: 16px 0; }
 .more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-text); font-size: var(--secondary); }
-.modal { margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: var(--radius); animation: fade var(--fast) ease-out; }
+.modal { margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: var(--radius); animation: rise var(--enter) var(--ease-out); }
 .modal > * { flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .modal, .confirm, .page > *, .sidebar nav.open { animation: fade var(--fast) var(--ease-out); }
+  .btn, .home-tabs button { transition: none; }
+  .btn:active:not(:disabled), .home-tabs button:active { transform: none; }
+}
 
 /* Grading basis cards */
 

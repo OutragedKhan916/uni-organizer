@@ -4,6 +4,7 @@ import CalendarSync from './components/CalendarSync'
 import CourseBar from './components/CourseBar'
 import { useSync } from './lib/sync'
 import { useStore } from './lib/store'
+import { useGoogleSession } from './lib/google'
 import { followDevice } from './lib/theme'
 import CalendarPage from './pages/CalendarPage'
 import CourseDetail from './pages/CourseDetail'
@@ -30,6 +31,7 @@ export default function App() {
   const inGrades = /^\/(courses|gpa)/.test(pathname)
   const [open, setOpen] = useState(false)
   useEffect(followDevice, [])
+  useGoogleSession()
 
   useEffect(() => {
     setOpen(false)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { CALENDAR_NAMES, taskEventId, type CalendarKind } from './calendar-plan'
 import { courseColor, EVENT_COLORS } from './colors'
+import { googleServer, type ServerReply } from './google-server'
 import { addDays, fromKey, toKey } from './date'
 import { useStore } from './store'
 import type { Slot } from './office-hours'
@@ -27,6 +28,13 @@ declare global {
             error_callback?: () => void
           }) => { requestAccessToken: () => void }
           revoke: (token: string) => void
+          initCodeClient: (config: {
+            client_id: string
+            scope: string
+            ux_mode: 'popup'
+            callback: (r: { code?: string }) => void
+            error_callback?: () => void
+          }) => { requestCode: () => void }
         }
       }
     }
@@ -59,8 +67,68 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l)
 }
 
+/** Whether the server keeps this account connected. False until it answers, so the hourly sign-in is used meanwhile. */
+let server = false
+/** Bumped on sign-out, so an answer still on its way is ignored. */
+let session = 0
+const serverListeners = new Set<() => void>()
+function setServer(next: boolean) {
+  server = next
+  serverListeners.forEach((l) => l())
+}
+const watchServer = (l: () => void) => {
+  serverListeners.add(l)
+  return () => void serverListeners.delete(l)
+}
+
+const accept = (r: ServerReply) =>
+  setToken({ value: r.access_token!, expires: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000 })
+
+let renewing: Promise<void> | null = null
+/** Set while the server is deleting the key: asking for a pass then could still be answered with one. */
+let leaving: Promise<void> | null = null
+/** Gets a fresh pass from the server, if it holds this account's key. */
+function renew(): Promise<void> {
+  if (leaving) return leaving
+  const mine = session
+  renewing ??= googleServer({ action: 'token' })
+    .then((r) => {
+      if (mine !== session) return
+      setServer(true)
+      if (r.access_token) accept(r)
+      // Permission was withdrawn in Google, so the old pass is no good either.
+      else if (r.revoked) setToken(null)
+    })
+    // Not deployed or unreachable: the app carries on with the hourly sign-in.
+    .catch(() => { if (mine === session) setServer(false) })
+    .finally(() => { renewing = null })
+  return renewing
+}
+
 /** Signing out of the app also drops the calendar connection on this device. */
-export const forgetGoogle = () => setToken(null)
+export const forgetGoogle = () => {
+  session++
+  setServer(false)
+  setToken(null)
+}
+
+/** Keeps the pass fresh while the app is open. Used once, by the signed-in app. */
+export function useGoogleSession() {
+  const current = useSyncExternalStore(subscribe, () => token)
+  useEffect(() => {
+    if (!current) void renew()
+    // Renew shortly before the pass runs out, and on coming back to a tab that slept through it.
+    const timer = current && setTimeout(() => void renew(), Math.max(0, current.expires - Date.now() - 60_000))
+    const wake = () => {
+      if (document.visibilityState === 'visible' && (!token || token.expires <= Date.now())) void renew()
+    }
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      if (timer) clearTimeout(timer)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [current])
+}
 
 /** Counts the app's own changes to the calendar, so open views read the events again. */
 let revision = 0
@@ -95,6 +163,7 @@ export function useGoogle() {
   const clientId = data.settings.googleClientId.trim() || GOOGLE_CLIENT_ID
   const current = useSyncExternalStore(subscribe, () => token)
   const [error, setError] = useState('')
+  const stays = useSyncExternalStore(watchServer, () => server)
 
   // Load ahead of time so the sign-in popup opens directly from the click.
   useEffect(() => {
@@ -108,28 +177,57 @@ export function useGoogle() {
       setError('Google sign-in is still loading. Wait a moment, then connect again.')
       return
     }
+    const closed = () => setError('The Google sign-in window closed early. Allow pop-ups, then connect again.')
+    const refused = () => setError('Calendar access was not granted. Connect again and allow calendar access.')
+    if (server) {
+      // A one-time code, which the server swaps for a key that lasts.
+      oauth
+        .initCodeClient({
+          client_id: clientId,
+          scope: SCOPE,
+          ux_mode: 'popup',
+          callback: ({ code }) => {
+            if (!code) return refused()
+            const mine = session
+            googleServer({ action: 'connect', code }).then(
+              (r) => { if (mine === session) accept(r) },
+              (e: Error) => setError(e.message),
+            )
+          },
+          error_callback: closed,
+        })
+        .requestCode()
+      return
+    }
     oauth
       .initTokenClient({
         client_id: clientId,
         scope: SCOPE,
         callback: (r) => {
           if (r.access_token) setToken({ value: r.access_token, expires: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000 })
-          else setError('Calendar access was not granted. Connect again and allow calendar access.')
+          else refused()
         },
-        error_callback: () => setError('The Google sign-in window closed early. Allow pop-ups, then connect again.'),
+        error_callback: closed,
       })
       .requestAccessToken()
   }, [clientId])
 
   const disconnect = useCallback(() => {
     if (token) window.google?.accounts.oauth2.revoke(token.value)
+    if (server) {
+      leaving = googleServer({ action: 'disconnect' })
+        .then(() => {}, (e: Error) => setError(e.message))
+        .finally(() => { leaving = null })
+    }
+    session++
     setToken(null)
   }, [])
 
-  return { configured: Boolean(clientId), connected: Boolean(current), token: current?.value ?? '', connect, disconnect, error }
+  return { configured: Boolean(clientId), connected: Boolean(current), stays, token: current?.value ?? '', connect, disconnect, error }
 }
 
-async function request(url: string, init: RequestInit = {}) {
+async function request(url: string, init: RequestInit = {}, retried = false): Promise<any> {
+  if (server && (!token || token.expires <= Date.now())) await renew()
   if (!token || token.expires <= Date.now()) {
     setToken(null)
     throw new Error(EXPIRED)
@@ -141,6 +239,10 @@ async function request(url: string, init: RequestInit = {}) {
     throw new Error('Google Calendar is unreachable. Check your connection, then try again.')
   })
   if (res.status === 401) {
+    if (server && !retried) {
+      await renew()
+      return request(url, init, true)
+    }
     setToken(null)
     throw new Error(EXPIRED)
   }

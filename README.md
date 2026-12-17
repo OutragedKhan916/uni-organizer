@@ -69,7 +69,17 @@ Without this, each saved task with a due date still has a link that opens a pref
 
 The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
-The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, whatever you add, change or delete in the app is sent to your main calendar: dated tasks (with a reminder the day before) class times and office hours. Class times and office hours go on two calendars of their own, **Class schedule** and **Office hours**, so you can show or hide each, in a colour you pick per course. Classes repeat between the first and last day of classes, which you give when adding a semester or under **Settings → Semester dates**; office hours use those dates too, or run for 16 weeks without them. Changes made while disconnected wait until you connect again. Changes made in Google Calendar show after you press refresh; they do not change your tasks.
+The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click, unless you set up **Stay connected** below. Signing out removes it from the device. While connected, whatever you add, change or delete in the app is sent to your main calendar: dated tasks (with a reminder the day before) class times and office hours. Class times and office hours go on two calendars of their own, **Class schedule** and **Office hours**, so you can show or hide each, in a colour you pick per course. Classes repeat between the first and last day of classes, which you give when adding a semester or under **Settings → Semester dates**; office hours use those dates too, or run for 16 weeks without them. Changes made while disconnected wait until you connect again. Changes made in Google Calendar show after you press refresh; they do not change your tasks.
+
+### Stay connected (optional)
+
+A small Supabase function can keep the calendar connected, so you only connect once. It uses the same Supabase project and OAuth client.
+
+1. In Google Cloud Console, open **Google Auth Platform → Audience** and click **Publish app**. In testing mode Google ends the connection every 7 days.
+2. In Supabase, open **SQL Editor** and run [supabase/google-tokens.sql](supabase/google-tokens.sql).
+3. Under **Edge Functions → Secrets**, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The secret goes only here.
+4. Under **Edge Functions → Deploy a new function → Via editor**, name it `google-token`, paste [supabase/functions/google-token/index.ts](supabase/functions/google-token/index.ts) and deploy. If calls are rejected with 401, turn off **Verify JWT** for it; the function checks the sign-in itself.
+5. Reload the app. **Settings → Google Calendar** says "Connect once and it stays connected". Then connect.
 
 ## Tech stack
 

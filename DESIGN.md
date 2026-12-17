@@ -16,7 +16,7 @@ Tokens live at the top of [src/styles.css](src/styles.css). Shared components li
 | Type | 16 / 14 / 12 px; weights 400, 500, 600 | Body, secondary, meta |
 | Spacing | Multiples of 4 and 8 px | |
 | Radius | `--radius` 8 px, `--radius-small` 4 px | |
-| Motion | `--fast` 150 ms, `--enter` 200 ms | Dialog and drawer entry only |
+| Motion | `--press` 100 ms, `--fast` 150 ms, `--enter` 200 ms, `--ease-out` | Entry of pages, menu, dialogs and drawer; button press. Transform and opacity only; reduced motion keeps the fade |
 
 Light and dark are set by `data-theme` on the root. The first visit follows the system setting; the sidebar button switches and remembers the choice.
 
