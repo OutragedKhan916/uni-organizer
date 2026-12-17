@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import CalendarExport from '../components/CalendarExport'
 import { Link } from 'react-router-dom'
 import TaskDrawer from '../components/TaskDrawer'
 import { Drawer, Field, PageHeader, useSlashFocus } from '../components/ui'
 import WeekView, { colored, type Entry } from '../components/WeekView'
 import { addDays, formatDay, todayKey, toKey } from '../lib/date'
 import { useCalendarEvents, type CalendarEvent } from '../lib/google'
+import { IMPORT_PLACEHOLDER } from '../lib/import-schedule'
+import { parseOfficeHours } from '../lib/office-hours'
 import { useStore } from '../lib/store'
 import type { Task } from '../lib/types'
 
@@ -22,7 +23,11 @@ export default function CalendarPage() {
   const [drawer, setDrawer] = useState<{ task?: Task; due?: string } | null>(null)
   const [preview, setPreview] = useState<CalendarEvent | null>(null)
   const [dayList, setDayList] = useState('')
+  const [importNote, setImportNote] = useState('')
   const search = useSlashFocus()
+  const unread = data.courses
+    .filter((c) => c.semester === data.settings.currentSemester && c.officeHours?.trim() && !parseOfficeHours(c.officeHours))
+    .map((c) => c.code)
 
   const month = new Date(anchor.getFullYear(), anchor.getMonth(), 1)
   const weekly = view === 'week'
@@ -90,7 +95,11 @@ export default function CalendarPage() {
           </button>
         ) : <Link className="btn push" to="/settings">Set up Google Calendar</Link>}
       </div>
-      <CalendarExport />
+      <div className="actions">
+        <button className="btn" onClick={() => setImportNote(IMPORT_PLACEHOLDER)}>Import schedule</button>
+      </div>
+      {importNote && <p className="notice" role="status">{importNote}</p>}
+      {unread.length > 0 && <p className="notice error" role="status">Office hours for {unread.join(', ')} are not on your calendar. Write them like “TR 2:00-3:00 pm”.</p>}
       <div className="toolbar" ref={search}>
         <Field label="Search calendar" type="search" value={query} onChange={setQuery} placeholder="Press / to search" />
         <button className="btn" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>

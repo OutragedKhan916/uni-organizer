@@ -494,7 +494,13 @@ html { scrollbar-gutter: stable; }
 .sidebar .term { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius); color: var(--accent-text); text-decoration: none; }
 .sidebar .term:hover { background: var(--surface-2); }
 .sidebar .term[aria-current] { background: var(--accent); color: var(--on-accent); }
-.export-row { justify-content: center; }
+/* Actions under the grades home, as one tab bar like the course tabs */
+.home-tabs { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--pill); box-shadow: var(--shadow); }
+.home-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--pill); background: none; color: var(--text); font: inherit; font-size: var(--secondary); font-weight: 500; cursor: pointer; }
+.home-tabs button:hover { background: var(--surface-2); }
+.home-tabs button.main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.home-tabs button.main:hover { background: var(--accent-strong); }
+@media (max-width: 479px) { .home-tabs { align-self: stretch; flex-direction: column; border-radius: var(--radius-card); } }
 
 /* Main menu: GPA, one card per course, then an add card */
 .home-cards { position: relative; display: flex; gap: 24px; overflow-x: auto; padding: 8px 4px 16px; align-items: stretch; }
@@ -777,6 +783,7 @@ div.details a { grid-column: 3; white-space: nowrap; }
 .syllabus-form { display: flex; flex-direction: column; gap: 12px; }
 .syllabus-form > button { align-self: flex-start; }
 .syllabus-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px auto; gap: 8px; align-items: end; }
+.syllabus-multi { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .syllabus-form fieldset { border: 0; margin: 0; padding: 0; }
 .syllabus-date { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .syllabus-date input { width: 20px; height: 20px; min-height: 0; accent-color: var(--accent); }

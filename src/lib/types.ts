@@ -67,4 +67,8 @@ export type Settings = {
   semesters?: string[]
 }
 
-export type Data = { version: 1; courses: Course[]; tasks: Task[]; settings: Settings }
+export type Data = {
+  version: 1; courses: Course[]; tasks: Task[]; settings: Settings
+  /** The Google events the app has made, by event ID: what each last received, and when a series starts. */
+  calendar?: Record<string, { key: string; from?: string }>
+}

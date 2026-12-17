@@ -14,7 +14,8 @@ export type Syllabus = {
   office: string
   officeHours: string
   sections: Section[]
-  assessments: { name: string; weight: number }[]
+  /** `count` is set when the item is made of several grades; `countFrom` says where the number came from. */
+  assessments: { name: string; weight: number; count?: number; drop?: number; countFrom?: 'stated' | 'schedule' }[]
   scale: Grade[]
   dates: { title: string; date: string }[]
 }
@@ -124,6 +125,43 @@ function gradeScale(text: string): Grade[] {
   return scale.length < 5 ? [] : [...scale.sort((a, b) => b.min - a.min), { letter: 'F', min: 0, points: 0 }]
 }
 
+/** Kinds of work that usually come as several grades. `listed` ones can be counted from unnumbered schedule entries. */
+const KINDS = [
+  { word: /quiz/i, one: 'quiz', many: 'quizzes', listed: true },
+  { word: /assignment/i, one: 'assignment', many: 'assignments', listed: true },
+  { word: /home ?work/i, one: 'home ?work', many: 'home ?works', listed: true },
+  { word: /\blab/i, one: 'lab', many: 'labs', listed: false },
+  { word: /project/i, one: 'project', many: 'projects', listed: false },
+]
+
+/** How many grades make up an item such as "Quizzes", and how many of the lowest are dropped. */
+function gradeCount(name: string, lines: string[]): { count?: number; drop?: number; countFrom?: 'stated' | 'schedule' } {
+  const kinds = KINDS.filter((k) => k.word.test(name))
+  if (!kinds.length) return {}
+  const heading = lines.findIndex((l) => /^(?:(?:course|tentative|weekly|class|lab) )?schedule\b/i.test(clean(l)))
+  const schedule = heading < 0 ? [] : lines.slice(heading + 1)
+  const text = lines.join('\n')
+  const any = kinds.map((k) => `${k.many}|${k.one}`).join('|')
+
+  const best = text.match(new RegExp(`best\\s+(\\d{1,2})\\s+(?:out\\s+)?of\\s+(?:the\\s+)?(\\d{1,2})\\s+(?:\\w+\\s+)?(?:${any})`, 'i'))
+  if (best && Number(best[2]) > Number(best[1])) return { count: Number(best[2]), drop: Number(best[2]) - Number(best[1]), countFrom: 'stated' }
+  const drop = new RegExp(`(?:lowest\\s+(?:\\w+\\s+)?(?:${any})[^.\\n]*dropped|drop[^.\\n]*lowest\\s+(?:\\w+\\s+)?(?:${any}))`, 'i').test(text) ? 1 : 0
+
+  let total = 0
+  let countFrom: 'stated' | 'schedule' = 'stated'
+  for (const kind of kinds) {
+    // "10 quizzes" or "Quizzes (10 x 2%)", but not "Week 4 quizzes" or "Quizzes (15%)".
+    const stated = text.match(new RegExp(`(?<!week )\\b(\\d{1,2})\\s+(?:\\w+\\s+)?(?:${kind.many})\\b`, 'i'))
+      ?? text.match(new RegExp(`(?:${kind.many})\\s*\\(\\s*(\\d{1,2})(?!\\d|\\.|\\s*%)`, 'i'))
+    if (stated) { total += Number(stated[1]); continue }
+    const numbered = new Set(schedule.flatMap((l) => [...l.matchAll(new RegExp(`\\b(?:${kind.one})\\s*#?\\s*(\\d{1,2})\\b`, 'gi'))].map((m) => Number(m[1]))))
+    const listed = kind.listed ? schedule.join('\n').match(new RegExp(`\\b(?:${kind.many}|${kind.one})\\b`, 'gi'))?.length ?? 0 : 0
+    const seen = numbered.size || listed
+    if (seen > 1) { total += seen; countFrom = 'schedule' }
+  }
+  return total > 1 && total <= 50 ? { count: total, ...(drop ? { drop } : {}), countFrom } : {}
+}
+
 /** Exams and midterms that name a day, such as "Topic Exam 1 / Thu. Sep. 17". */
 function examDates(lines: string[], semester: string) {
   const year = semester.match(/20\d{2}/)?.[0]
@@ -157,7 +195,7 @@ export function parseSyllabus(lines: string[], fileName = ''): Syllabus {
     office: officeRoom(lines),
     officeHours: officeHoursText(lines),
     sections: classSections(lines),
-    assessments: weights(lines),
+    assessments: weights(lines).map((a) => ({ ...a, ...gradeCount(a.name, lines) })),
     scale: gradeScale(text),
     dates: examDates(lines, semester),
   }

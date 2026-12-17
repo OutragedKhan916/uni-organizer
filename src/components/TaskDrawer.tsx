@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { eventKey, templateLink, useGoogle } from '../lib/google'
+import { eventKey } from '../lib/calendar-plan'
+import { templateLink, useGoogle } from '../lib/google'
 import { newId, upsert, useStore } from '../lib/store'
 import type { Task, TaskKind } from '../lib/types'
 import { ConfirmDialog, Drawer, Field, focusFirstError, useDraft } from './ui'
@@ -73,7 +74,7 @@ export default function TaskDrawer({ task, defaults, onClose }: { task?: Task; d
       {saved && confirming && (
         <ConfirmDialog
           title={`Delete task “${saved.title}”?`}
-          body={saved.eventId ? 'This cannot be undone. Its Google Calendar event stays in your calendar.' : 'This cannot be undone.'}
+          body={saved.eventId ? 'This cannot be undone. Its Google Calendar event is removed too.' : 'This cannot be undone.'}
           action="Delete task"
           onClose={() => setConfirming(false)}
           onConfirm={() => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== saved.id) })); discard() }}

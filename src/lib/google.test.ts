@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { eventKey, templateLink, toEvent, unsynced } from './google'
-import type { Task } from './types'
+import { templateLink, toEvent } from './google'
 
 describe('toEvent', () => {
   it('treats the all-day end date as exclusive', () => {
@@ -22,15 +21,5 @@ describe('templateLink', () => {
     const url = new URL(templateLink('Quiz & lab', '2026-12-31', ''))
     assert.equal(url.searchParams.get('dates'), '20261231/20270101')
     assert.equal(url.searchParams.get('text'), 'Quiz & lab')
-  })
-})
-
-describe('unsynced', () => {
-  const task: Task = { id: '1', title: 'Lab', kind: 'todo', courseId: '', due: '2026-12-20', notes: '', done: false }
-  const synced = { ...task, eventId: 'e', eventKey: eventKey(task) }
-  it('lists new and edited dated tasks only', () => {
-    const edited = { ...synced, id: '2', due: '2026-12-21' }
-    const list = unsynced([task, synced, edited, { ...task, due: '' }, { ...task, done: true }])
-    assert.deepEqual(list, [task, edited])
   })
 })

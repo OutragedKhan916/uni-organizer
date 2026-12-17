@@ -34,7 +34,15 @@ export function parseData(input: unknown): Data {
   const scale = Array.isArray(s.scale)
     ? s.scale.map(obj).map((g) => ({ letter: str(g.letter), min: num(g.min), points: num(g.points) })).filter((g) => g.letter)
     : []
+  const calendar: NonNullable<Data['calendar']> = {}
+  // Events sent before the app kept this list are known from their tasks.
+  for (const t of raw.tasks.map(obj)) if (str(t.eventId)) calendar[str(t.eventId)] = { key: str(t.eventKey) }
+  for (const [id, entry] of Object.entries(obj(raw.calendar))) {
+    const e = obj(entry)
+    calendar[id] = { key: str(e.key), ...(str(e.from) ? { from: str(e.from) } : {}) }
+  }
   return {
+    ...(Object.keys(calendar).length ? { calendar } : {}),
     version: 1,
     courses: raw.courses.map(obj).map((c): Course => ({
       id: str(c.id) || newId(),

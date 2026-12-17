@@ -62,16 +62,21 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
     instructor: found.instructor, email: found.email, office: found.office, officeHours: found.officeHours,
     section: found.sections.length === 1 ? '0' : '',
   })
-  const [items, setItems] = useState(() => found.assessments.map((a) => ({ id: newId(), name: a.name, weight: String(a.weight) })))
+  const [items, setItems] = useState(() => found.assessments.map((a) => ({
+    id: newId(), name: a.name, weight: String(a.weight),
+    multi: Boolean(a.count), count: String(a.count ?? ''), drop: String(a.drop ?? 0), countFrom: a.countFrom,
+  })))
   // Past dates start unticked: they would only show up as overdue.
   const [dates, setDates] = useState(() => found.dates.map((d) => ({ ...d, add: d.date >= todayKey() })))
   const [submitted, setSubmitted] = useState(false)
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
-  const change = (id: string, patch: { name?: string; weight?: string }) => setItems(items.map((a) => (a.id === id ? { ...a, ...patch } : a)))
+  const change = (id: string, patch: Partial<(typeof items)[number]>) => setItems(items.map((a) => (a.id === id ? { ...a, ...patch } : a)))
 
   const code = form.code.trim().toUpperCase()
   const credits = Number(form.credits)
   const badWeight = (w: string) => !(w.trim() && Number(w) >= 0 && Number(w) <= 100)
+  const badCount = (a: (typeof items)[number]) => a.multi && !(Number.isInteger(Number(a.count)) && Number(a.count) >= 2 && Number(a.count) <= 50)
+  const badDrop = (a: (typeof items)[number]) => a.multi && !(Number.isInteger(Number(a.drop || 0)) && Number(a.drop || 0) >= 0 && Number(a.drop || 0) < Math.max(1, Number(a.count)))
   const errors = {
     code: /^[A-Z]{3,4} \d{3,4}[A-Z]?$/.test(code) ? '' : 'Enter the code like ABC 101.',
     credits: form.credits.trim() && credits >= 0 && credits <= 30 ? '' : 'Enter credit hours from 0 to 30.',
@@ -83,14 +88,17 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSubmitted(true)
-    if (Object.values(errors).some(Boolean) || items.some((a) => badWeight(a.weight))) return focusFirstError(e.currentTarget)
+    if (Object.values(errors).some(Boolean) || items.some((a) => badWeight(a.weight) || badCount(a) || badDrop(a))) return focusFirstError(e.currentTarget)
     const section = form.section === '' ? undefined : found.sections[Number(form.section)]
     const course: Course = {
       id: newId(), code, name: form.name.trim(), credits, semester: form.semester.trim(),
       instructor: form.instructor.trim(), email: form.email.trim(), office: form.office.trim(), officeHours: form.officeHours.trim(),
       schedule: section?.schedule ?? '', room: section?.room ?? '', notes: '', finalLetter: '',
       basis: 'percent', totalPoints: 100, scheme: found.scale,
-      assessments: items.map((a) => ({ id: a.id, name: a.name.trim(), weight: Number(a.weight), score: null })),
+      assessments: items.map((a) => ({
+        id: a.id, name: a.name.trim(), weight: Number(a.weight), score: null,
+        ...(a.multi ? { items: Array<null>(Number(a.count)).fill(null), drop: Number(a.drop || 0) } : {}),
+      })),
     }
     const tasks: Task[] = dates.filter((d) => d.add && d.date).map((d) => ({
       id: newId(), title: `${code}: ${d.title}`, kind: 'todo', courseId: course.id, due: d.date, notes: '', done: false,
@@ -131,9 +139,30 @@ function Review({ found, onClose }: { found: Syllabus; onClose: () => void }) {
               error={badWeight(a.weight) ? '0 to 100.' : ''} submitted={submitted} />
           </div>
           <button type="button" className="btn quiet" aria-label={`Remove item ${i + 1}`} onClick={() => setItems(items.filter((x) => x.id !== a.id))}>Remove</button>
+          <div className="syllabus-multi">
+            <label className="syllabus-date">
+              <input type="checkbox" checked={a.multi} onChange={(e) => change(a.id, { multi: e.target.checked })} />
+              <span>Several grades (quizzes, assignments)</span>
+            </label>
+            {a.multi && (
+              <>
+                <div className="field-row">
+                  <div data-invalid={badCount(a)}>
+                    <Field label="How many" type="number" value={a.count} onChange={(count) => change(a.id, { count, countFrom: undefined })}
+                      error={badCount(a) ? '2 to 50.' : ''} submitted={submitted} />
+                  </div>
+                  <div data-invalid={badDrop(a)}>
+                    <Field label="Drop lowest" type="number" value={a.drop} onChange={(drop) => change(a.id, { drop })}
+                      error={badDrop(a) ? 'Fewer than the total.' : ''} submitted={submitted} />
+                  </div>
+                </div>
+                {a.countFrom && <p className="muted small">{a.countFrom === 'schedule' ? `Counted ${a.count} in the schedule.` : 'The syllabus states this number.'} Check it.</p>}
+              </>
+            )}
+          </div>
         </div>
       ))}
-      <button type="button" className="btn" onClick={() => setItems([...items, { id: newId(), name: '', weight: '' }])}>Add item</button>
+      <button type="button" className="btn" onClick={() => setItems([...items, { id: newId(), name: '', weight: '', multi: false, count: '', drop: '0', countFrom: undefined }])}>Add item</button>
       <p className="muted small" role="status">Total: {total}%{total === 100 ? '' : '. Check this against the syllabus.'}</p>
       <p className="muted small">{found.scale.length
         ? `Grade cutoffs from the syllabus: ${found.scale.filter((g) => g.min > 0).map((g) => `${g.letter} ${g.min}`).join(', ')}.`

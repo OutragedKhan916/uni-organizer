@@ -10,7 +10,7 @@ A student dashboard for to-dos, homework, courses, grades and GPA, with Google C
 - Weighted grades per course with current, best-possible and worst-case results
 - GPA page with semester and overall gauges, best and worst cases, and a grading scheme per course
 - Week and month calendar showing task due dates and your Google Calendar events in their own colours
-- Tasks with a due date are added to Google Calendar, with a reminder the day before
+- Dated tasks and weekly office hours are kept on Google Calendar: adding, editing and deleting in the app updates it
 - Light and dark mode, usable on phones
 
 ## Your data
@@ -69,7 +69,7 @@ Without this, each saved task with a due date still has a link that opens a pref
 
 The client ID is public by design. Do not put a client secret anywhere in this project's files.
 
-The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, tasks with a due date are added to your calendar automatically and later edits update the event. Deleting a task, or removing its due date, leaves the event in your calendar.
+The app asks for permission to view and edit calendar events, and to list your calendars so it can show each in its colour. The connection survives reloads for about an hour, then Google asks for another click. Signing out disconnects it. While connected, whatever you add, change or delete in the app is sent to your main calendar: dated tasks (with a reminder the day before) and office hours (weekly, for 16 weeks). Changes made while disconnected wait until you connect again. Changes made in Google Calendar show after you press refresh; they do not change your tasks.
 
 ## Tech stack
 

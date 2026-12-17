@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { taskEventId } from './calendar-plan'
 import { addDays, fromKey, toKey } from './date'
 import { useStore } from './store'
 import type { Slot } from './office-hours'
@@ -63,6 +64,18 @@ const subscribe = (l: () => void) => {
 
 /** Signing out of the app also drops the calendar connection on this device. */
 export const forgetGoogle = () => setToken(null)
+
+/** Counts the app's own changes to the calendar, so open views read the events again. */
+let revision = 0
+const watchers = new Set<() => void>()
+export const touchCalendar = () => {
+  revision++
+  watchers.forEach((l) => l())
+}
+const watch = (l: () => void) => {
+  watchers.add(l)
+  return () => void watchers.delete(l)
+}
 
 let script: Promise<void> | null = null
 function loadScript() {
@@ -134,6 +147,8 @@ async function request(url: string, init: RequestInit = {}) {
     setToken(null)
     throw new Error(EXPIRED)
   }
+  // Deleting answers with no body.
+  if (res.status === 204) return null
   if (!res.ok) {
     const refused = new Error('Google Calendar refused the request. Check that the Calendar API is enabled for your client ID, then try again.')
     throw Object.assign(refused, { status: res.status })
@@ -203,6 +218,7 @@ export function useCalendarEvents(from: string, to: string) {
   const google = useGoogle()
   const [state, setState] = useState<{ events: CalendarEvent[]; loading: boolean; error: string }>({ events: [], loading: false, error: '' })
   const [attempt, setAttempt] = useState(0)
+  const changed = useSyncExternalStore(watch, () => revision)
 
   useEffect(() => {
     // An expired session keeps its message; there is nothing to fetch without a token.
@@ -211,7 +227,8 @@ export function useCalendarEvents(from: string, to: string) {
       return
     }
     let cancelled = false
-    setState({ events: [], loading: true, error: '' })
+    // The events on screen stay while they are read again.
+    setState((s) => ({ events: s.events, loading: true, error: '' }))
     ;(async () => {
       const events: CalendarEvent[] = []
       for (const calendar of await listCalendars()) {
@@ -242,17 +259,10 @@ export function useCalendarEvents(from: string, to: string) {
     return () => {
       cancelled = true
     }
-  }, [google.token, from, to, attempt])
+  }, [google.token, from, to, attempt, changed])
 
   return { ...state, reload: () => setAttempt((n) => n + 1), google }
 }
-
-/** Everything an event takes from its task. */
-export const eventKey = (task: Task) => JSON.stringify([task.title, task.due, task.notes])
-
-/** Tasks whose event is missing or out of date. Finished tasks do not get a new one. */
-export const unsynced = (tasks: Task[]) =>
-  tasks.filter((t) => t.due && (t.eventId ? t.eventKey !== eventKey(t) : !t.done))
 
 /**
  * Creates or updates a task's all-day event, with a phone reminder at 9:00 the day before.
@@ -268,7 +278,7 @@ export async function saveEvent(task: Task): Promise<string> {
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 900 }] },
   }
   const patch = (id: string) => request(`${API}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(event) })
-  const id = task.eventId ?? `uo${task.id.toLowerCase().replace(/[^a-v0-9]/g, '')}`
+  const id = taskEventId(task)
   const status = (e: unknown) => (e as { status?: number }).status
   if (task.eventId) {
     try {
@@ -312,15 +322,24 @@ export function officeEvent(course: Course, slot: Slot, today: Date, timeZone: s
   }
 }
 
-/** Adds or updates the slot's event. The ID is fixed per course and slot, so exporting again does not duplicate. */
-export async function saveOfficeHours(course: Course, slot: Slot, index: number): Promise<void> {
-  const event = officeEvent(course, slot, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const id = `uoh${index}c${course.id.toLowerCase().replace(/[^a-v0-9]/g, '')}`
+/** Adds or updates the slot's event, in a series starting at `from` (YYYY-MM-DD). */
+export async function saveOfficeHours(course: Course, slot: Slot, id: string, from: string): Promise<void> {
+  const event = officeEvent(course, slot, fromKey(from), Intl.DateTimeFormat().resolvedOptions().timeZone)
   try {
     await request(API, { method: 'POST', body: JSON.stringify({ ...event, id }) })
   } catch (e) {
     if ((e as { status?: number }).status !== 409) throw e
     await request(`${API}/${id}`, { method: 'PATCH', body: JSON.stringify(event) })
+  }
+}
+
+/** Removes an event the app made. One already gone counts as removed. */
+export async function deleteEvent(id: string): Promise<void> {
+  try {
+    await request(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  } catch (e) {
+    const { status } = e as { status?: number }
+    if (status !== 404 && status !== 410) throw e
   }
 }
 

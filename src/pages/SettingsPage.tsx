@@ -89,7 +89,7 @@ function GoogleForm() {
   return (
     <section id="google" className="panel section">
       <h2>Google Calendar</h2>
-      <p className="muted">Shows your primary calendar and adds tasks to it. It stays connected for about an hour, even if you reload, then needs one click to reconnect.</p>
+      <p className="muted">Shows your calendars, and keeps your tasks and office hours on your main one. It stays connected for about an hour, even if you reload, then needs one click to reconnect.</p>
       <details>
         <summary>Show setup steps</summary>
         <ol>
@@ -140,7 +140,8 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
     }
   }
   const replace = (next: Data, text: string) => {
-    update(() => next)
+    // The list of events already on Google Calendar is kept, so the ones no longer wanted get removed.
+    update((d) => ({ ...next, calendar: { ...next.calendar, ...d.calendar } }))
     setMessage({ text, error: false })
     onReplace()
   }
@@ -169,7 +170,7 @@ function DataSection({ onReplace }: { onReplace: () => void }) {
       {erasing && (
         <ConfirmDialog
           title="Erase all uni-organizer data?"
-          body={`Your courses (${data.courses.length}), tasks (${data.tasks.length}) and settings are removed from your account. This cannot be undone.`}
+          body={`Your courses (${data.courses.length}), tasks (${data.tasks.length}) and settings are removed from your account, and the events the app added are removed from Google Calendar. This cannot be undone.`}
           action="Erase data" onClose={() => setErasing(false)}
           onConfirm={() => { replace(emptyData(), 'All data erased'); setErasing(false) }} />
       )}

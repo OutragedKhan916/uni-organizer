@@ -73,6 +73,21 @@ describe('parseSyllabus', () => {
   })
 })
 
+describe('grade counts', () => {
+  const read = (...extra: string[]) => parseSyllabus(['Assessment | Weight', 'Quizzes | 20%', 'Lab reports | 30%', 'Total | 100%', ...extra]).assessments
+  it('counts numbered and listed entries in the schedule', () => {
+    const [quizzes, labs] = read('SCHEDULE', 'Week 2 | Quiz', 'Week 5 | Reading Quiz', 'Lab1 – Pointers', 'Lab2 - Vectors', 'Lab3 - Classes')
+    assert.deepEqual([quizzes.count, quizzes.countFrom, labs.count], [2, 'schedule', 3])
+  })
+  it('prefers a stated number and reads dropped grades', () => {
+    const [quizzes, labs] = read('The best 8 out of 10 quizzes count.', 'There are 6 labs.', 'SCHEDULE', 'Quiz', 'Quiz')
+    assert.deepEqual([quizzes.count, quizzes.drop, labs.count], [10, 2, 6])
+  })
+  it('leaves the count out when nothing says', () => {
+    assert.deepEqual(read('Quizzes (20%) are short.').map((a) => a.count), [undefined, undefined])
+  })
+})
+
 describe('syllabus files', () => {
   it('reads Word paragraphs and table rows', () => {
     const xml = '<w:p><w:r><w:t>Fish &amp; </w:t></w:r><w:r><w:t xml:space="preserve">chips</w:t></w:r></w:p>' +
