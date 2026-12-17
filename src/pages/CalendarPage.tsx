@@ -13,34 +13,6 @@ import type { Task } from '../lib/types'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const VISIBLE = 3
 
-/** The current semester's first and last day, which classes repeat between. */
-function TermDates() {
-  const { data, update } = useStore()
-  const name = data.settings.currentSemester
-  const saved = data.settings.terms?.[name]
-  const [start, setStart] = useState(saved?.start ?? '')
-  const [end, setEnd] = useState(saved?.end ?? '')
-  const backwards = Boolean(start && end && end < start)
-  const change = (nextStart: string, nextEnd: string) => {
-    setStart(nextStart)
-    setEnd(nextEnd)
-    if (nextStart && nextEnd && nextEnd >= nextStart) {
-      update((d) => ({ ...d, settings: { ...d.settings, terms: { ...d.settings.terms, [name]: { start: nextStart, end: nextEnd } } } }))
-    }
-  }
-  return (
-    <>
-      <div className="term-dates">
-        <Field label={`${name}: first day of classes`} type="date" value={start} onChange={(v) => change(v, end)} />
-        <Field label="Last day of classes" type="date" value={end} onChange={(v) => change(start, v)} error={backwards ? 'Choose a day after the first one.' : ''} submitted />
-      </div>
-      {!saved && data.courses.some((c) => c.semester === name && c.schedule.trim()) && (
-        <p className="notice" role="status">Set both dates to put your classes on Google Calendar.</p>
-      )}
-    </>
-  )
-}
-
 export default function CalendarPage() {
   const { data } = useStore()
   const [view, setView] = useState<'week' | 'month'>('week')
@@ -53,6 +25,8 @@ export default function CalendarPage() {
   const [dayList, setDayList] = useState('')
   const [importNote, setImportNote] = useState('')
   const search = useSlashFocus()
+  const term = data.settings.currentSemester
+  const needsDates = !data.settings.terms?.[term] && data.courses.some((c) => c.semester === term && c.schedule.trim())
   const unread = data.courses
     .filter((c) => c.semester === data.settings.currentSemester && [c.schedule, c.officeHours].some((t) => t?.trim() && !parseOfficeHours(t)))
     .map((c) => c.code)
@@ -126,7 +100,7 @@ export default function CalendarPage() {
       <div className="actions">
         <button className="btn" onClick={() => setImportNote(IMPORT_PLACEHOLDER)}>Import schedule</button>
       </div>
-      <TermDates key={data.settings.currentSemester} />
+      {needsDates && <p className="notice" role="status">Your classes are not on Google Calendar yet. <Link to="/settings">Set the semester dates</Link>.</p>}
       {importNote && <p className="notice" role="status">{importNote}</p>}
       {unread.length > 0 && <p className="notice error" role="status">Some class times or office hours for {unread.join(', ')} could not be read. Write them like “TR 2:00-3:00 pm”.</p>}
       <div className="toolbar" ref={search}>

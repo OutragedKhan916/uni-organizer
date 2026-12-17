@@ -1,13 +1,15 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import AccountSection from '../components/AccountSection'
 import AppearanceSection from '../components/AppearanceSection'
+import TermDates from '../components/TermDates'
+import { semesterRank } from '../lib/gpa'
 import { ConfirmDialog, download, Field, focusFirstError, PageHeader, useDraft } from '../components/ui'
 import { todayKey } from '../lib/date'
 import { useGoogle } from '../lib/google'
 import { emptyData, parseData, useStore } from '../lib/store'
 import type { Data } from '../lib/types'
 
-const SECTIONS = [['account', 'Account'], ['appearance', 'Appearance'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
+const SECTIONS = [['account', 'Account'], ['appearance', 'Appearance'], ['terms', 'Semester dates'], ['gpa', 'Earlier credits'], ['google', 'Google Calendar'], ['data', 'Your data']]
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
 export default function SettingsPage() {
@@ -23,12 +25,26 @@ export default function SettingsPage() {
         <div className="settings-body">
           <AccountSection />
           <AppearanceSection />
+          <TermSection key={`terms${revision}`} />
           <GpaForm key={`gpa${revision}`} />
           <GoogleForm key={`google${revision}`} />
           <DataSection onReplace={() => setRevision((r) => r + 1)} />
         </div>
       </div>
     </>
+  )
+}
+
+function TermSection() {
+  const { data } = useStore()
+  const names = [...new Set([data.settings.currentSemester, ...(data.settings.semesters ?? []), ...data.courses.map((c) => c.semester)])]
+    .sort((a, b) => semesterRank(b) - semesterRank(a))
+  return (
+    <section id="terms" className="panel section">
+      <h2>Semester dates</h2>
+      <p className="muted">Classes repeat on Google Calendar between these days. They save once both are filled in.</p>
+      {names.map((name) => <TermDates key={name} name={name} />)}
+    </section>
   )
 }
 

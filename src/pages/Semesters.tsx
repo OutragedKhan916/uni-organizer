@@ -14,24 +14,29 @@ export default function Semesters() {
   const [season, setSeason] = useState('Spring')
   const [year, setYear] = useState(String(new Date().getFullYear() + 1))
   const [submitted, setSubmitted] = useState(false)
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
   const [deleting, setDeleting] = useState('')
 
   const names = [...new Set([settings.currentSemester, ...(settings.semesters ?? []), ...courses.map((c) => c.semester)])]
     .sort((a, b) => semesterRank(b) - semesterRank(a))
   const yearError = /^20\d{2}$/.test(year) ? '' : 'Enter a 4 digit year, such as 2027.'
 
-  const open = (name: string) => {
+  // The dates are optional, but one without the other, or a backwards pair, is a mistake.
+  const datesError = (start || end) && !(start && end && end >= start) ? 'Fill in both days, the last one after the first, or neither.' : ''
+
+  const open = (name: string, term?: { start: string; end: string }) => {
     // Remember the semester being left, so it stays listed even with no courses.
     update((d) => ({
       ...d,
-      settings: { ...d.settings, currentSemester: name, semesters: [...new Set([...(d.settings.semesters ?? []), d.settings.currentSemester, name])] },
+      settings: { ...d.settings, ...(term ? { terms: { ...d.settings.terms, [name]: term } } : {}), currentSemester: name, semesters: [...new Set([...(d.settings.semesters ?? []), d.settings.currentSemester, name])] },
     }))
     navigate('/courses')
   }
   const add = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
-    if (!yearError) open(`${season} ${year}`)
+    if (!yearError && !datesError) open(`${season} ${year}`, start ? { start, end } : undefined)
   }
   const remove = (name: string) => {
     update((d) => {
@@ -76,6 +81,8 @@ export default function Semesters() {
       <form className="add-semester" onSubmit={add} noValidate>
         <Field label="Season" value={season} onChange={setSeason} options={SEASONS.map((s): [string, string] => [s, s])} />
         <Field label="Year" type="number" value={year} onChange={setYear} error={yearError} submitted={submitted} />
+        <Field label="First day of classes" type="date" optional value={start} onChange={setStart} />
+        <Field label="Last day of classes" type="date" optional value={end} onChange={setEnd} error={datesError} submitted={submitted} />
         <button className="btn primary" type="submit">Add semester</button>
       </form>
 

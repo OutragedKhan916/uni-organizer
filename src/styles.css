@@ -798,3 +798,7 @@ div.details a { grid-column: 3; white-space: nowrap; }
 .color-picker input:checked ~ i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 .color-picker input:focus-visible ~ i { outline: 2px solid var(--accent); outline-offset: 5px; }
 .term-dates { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+/* Season and year on one row, the two dates on the next, then the button */
+.add-semester { justify-content: center; max-width: 480px; }
+.add-semester .field { flex: 1 1 calc(50% - 4px); }
+.add-semester .btn { margin-top: 0; }
